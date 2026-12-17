@@ -5,6 +5,7 @@ Fotos/
 *.xls
 app/backups/
 app/__pycache__/
+app/config.json
 *.pyc
 .DS_Store
 Thumbs.db

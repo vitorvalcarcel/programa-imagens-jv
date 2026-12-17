@@ -22,7 +22,35 @@
       --red-bg: rgba(239, 68, 68, 0.14);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: #364758 #0f1419;
+    }
+
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: #0f1419;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: #324252;
+      border-radius: 999px;
+      border: 2px solid #0f1419;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: #486077;
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: #0f1419;
+    }
 
     body {
       margin: 0;
@@ -69,7 +97,21 @@
       align-items: center;
       gap: 8px;
       flex: 1;
-      max-width: 720px;
+      min-width: 0;
+    }
+
+    .active-folder-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 380px;
     }
 
     select, input, textarea, button {
@@ -90,10 +132,128 @@
       border-color: var(--accent);
     }
 
-    #folderSelect {
-      flex: 1;
-      min-width: 240px;
+    .exp-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
     }
+
+    .exp-breadcrumbs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      overflow-x: auto;
+      font-size: 12px;
+    }
+
+    .exp-crumb {
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .exp-crumb:hover { background: var(--panel-2); color: var(--accent); }
+
+    .exp-sep { color: var(--muted); font-size: 11px; }
+
+    .exp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--bg);
+    }
+
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .exp-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .exp-card:hover {
+      border-color: var(--accent);
+      background: var(--panel-2);
+      transform: translateY(-1px);
+    }
+
+    .exp-card.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .exp-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .exp-folder-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .exp-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+
+    .exp-card-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .exp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .exp-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 140px 120px 110px auto;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .exp-row:hover { border-color: var(--accent); background: var(--panel-2); }
+    .exp-row.current { border-color: var(--accent); }
 
     .header-actions {
       display: flex;
@@ -146,7 +306,7 @@
     .main-layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 430px;
+      grid-template-columns: 1fr 445px;
       min-height: 0;
     }
 
@@ -379,10 +539,56 @@
     .side-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+    }
+
+    .slot-btn {
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .slot-btn:hover { border-color: var(--accent); color: var(--text); }
+    .slot-btn.done { background: var(--green-bg); border-color: rgba(34, 197, 94, 0.45); color: var(--green); }
+    .slot-btn.blank { background: var(--amber-bg); border-style: dashed; border-color: rgba(245, 158, 11, 0.55); color: var(--amber); }
+    .slot-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: #fff; }
+
+    .dup-notice {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      background: var(--amber-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+
+    .dup-notice.info {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent);
     }
 
     .form-header {
@@ -393,70 +599,79 @@
     }
 
     .form-title {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .field label {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       font-weight: 600;
     }
 
     .field .input {
       width: 100%;
+      padding: 5px 8px;
+      font-size: 12.5px;
     }
 
     .folder-banner {
       background: rgba(56, 189, 248, 0.08);
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 12px;
+      padding: 5px 9px;
+      font-size: 11.5px;
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .folder-banner span {
       color: var(--muted);
       font-size: 11px;
+      white-space: nowrap;
     }
 
     .folder-banner strong {
       color: var(--accent);
       font-family: Consolas, monospace;
-      font-size: 12.5px;
-      word-break: break-word;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .chips-box {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 8px;
+      padding: 5px 7px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
     }
 
     .chips-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      min-height: 24px;
+      gap: 4px;
+      min-height: 20px;
+      max-height: 48px;
+      overflow-y: auto;
       align-items: center;
     }
 
@@ -487,17 +702,17 @@
     .pred-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
     }
 
     .pred-card {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 7px;
+      padding: 5px 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .pred-card.nonzero {
@@ -506,35 +721,37 @@
     }
 
     .pred-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
     }
 
     .stepper {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .stepper button {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 26px;
+      height: 24px;
+      border-radius: 5px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       cursor: pointer;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
+      line-height: 1;
     }
     .stepper button:hover { background: #2c3a47; }
 
     .stepper input {
-      width: 48px;
+      width: 44px;
       text-align: center;
-      padding: 4px;
+      padding: 2px 4px;
+      font-size: 13px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 5px;
       font-weight: 700;
     }
 
@@ -543,22 +760,23 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
+      padding: 6px 9px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--bg);
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
     .obs-input {
       width: 100%;
-      min-height: 62px;
+      height: 40px;
+      min-height: 36px;
       resize: vertical;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 8px 10px;
-      font-size: 13px;
+      padding: 6px 8px;
+      font-size: 12.5px;
       outline: none;
     }
     .obs-input:focus { border-color: var(--accent); }
@@ -714,11 +932,10 @@
     </div>
 
     <div class="folder-bar">
-      <select id="folderSelect" class="select" title="Escolha a pasta de fotos"></select>
-      <label class="checkbox-inline" title="Mostrar somente pastas sem registros salvos">
-        <input type="checkbox" id="onlyPendingFolders" />
-        Só pendentes
-      </label>
+      <button class="btn btn-primary" id="btnOpenExplorer" title="Abrir explorador de pastas">📂 Escolher Pasta...</button>
+      <span class="active-folder-pill" id="headerFolderName" title="Pasta aberta no momento">Nenhuma pasta aberta</span>
+      <button class="btn btn-sm" id="btnPrevFolder" title="Pasta anterior" disabled>‹ Anterior</button>
+      <button class="btn btn-sm" id="btnNextFolder" title="Próxima pasta" disabled>Próxima ›</button>
     </div>
 
     <div class="header-actions">
@@ -754,7 +971,7 @@
         <div class="stage-loading" id="stageLoading">Carregando imagem...</div>
         <img id="photoImg" alt="Foto da lagarta" />
         <video id="videoPlayer" controls></video>
-        <div class="stage-empty" id="stageEmpty">Nenhuma pasta de fotos encontrada em <code>Fotos/</code>. Coloque as pastas de fotos dentro de <code>Fotos/</code> e recarregue a página.</div>
+        <div class="stage-empty" id="stageEmpty">Clique em <strong>📂 Escolher Pasta...</strong> lá em cima para abrir o explorador e selecionar uma pasta com fotos.</div>
       </div>
 
       <div class="filmstrip" id="filmstrip"></div>
@@ -773,40 +990,57 @@
         </div>
 
         <div class="folder-banner" title="Nome original da pasta selecionada para conferir data e local">
-          <span>Pasta aberta agora:</span>
+          <span>Pasta aberta:</span>
           <strong id="currentFolderBadge">—</strong>
         </div>
 
         <div class="field">
-          <label for="inpEtiqueta">Indivíduo / Etiqueta *</label>
-          <input id="inpEtiqueta" class="input" placeholder="Ex.: A1, V4..." autocomplete="off" />
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <label>Indivíduos do local (A1–A10 / V1–V10)</label>
+            <span id="slotSummary" style="font-size:10.5px; color:var(--muted);">0/20</span>
+          </div>
+          <div class="slot-grid" id="slotGrid"></div>
         </div>
 
         <div class="grid-2">
           <div class="field">
-            <label for="inpData">Data (da pasta, editável)</label>
+            <label for="inpEtiqueta">Indivíduo / Etiqueta *</label>
+            <input id="inpEtiqueta" class="input" placeholder="Ex.: A1, V4..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="inpResponsavel">Responsável (opcional)</label>
+            <input id="inpResponsavel" class="input" list="responsaveisList" placeholder="Quem registrou" />
+            <datalist id="responsaveisList"></datalist>
+          </div>
+        </div>
+
+        <div class="dup-notice" id="dupNotice">
+          <span id="dupNoticeText"></span>
+          <button type="button" class="btn btn-sm" id="btnLoadExisting" style="padding:2px 7px; font-size:11px;">Editar existente</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpData">Data (editável)</label>
             <input id="inpData" class="input" placeholder="DD/MM/AAAA" />
           </div>
           <div class="field">
-            <label for="inpLocal">Local (da pasta, editável)</label>
+            <label for="inpLocal">Local (editável)</label>
             <input id="inpLocal" class="input" list="locaisList" placeholder="Local" />
             <datalist id="locaisList"></datalist>
           </div>
         </div>
 
         <div class="field">
-          <label for="inpResponsavel">Responsável (opcional)</label>
-          <input id="inpResponsavel" class="input" placeholder="Quem registrou (opcional)" />
-        </div>
-
-        <div class="field">
-          <label>Fotos vinculadas a este registro (etiqueta, lagarta, extras)</label>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <label>Fotos vinculadas</label>
+            <div style="display:flex; gap:5px;">
+              <button class="btn btn-sm" type="button" id="btnLinkCurrentInline" style="padding:2px 7px; font-size:11px;">+ Vincular atual</button>
+              <button class="btn btn-sm" type="button" id="btnClearLinks" style="padding:2px 7px; font-size:11px;">Limpar</button>
+            </div>
+          </div>
           <div class="chips-box">
             <div class="chips-list" id="linkedChips"></div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-sm" type="button" id="btnLinkCurrentInline">+ Vincular foto atual</button>
-              <button class="btn btn-sm" type="button" id="btnClearLinks">Limpar fotos</button>
-            </div>
           </div>
         </div>
 
@@ -950,6 +1184,69 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="explorerModal">
+    <div class="modal-card" style="width:min(1100px,96vw); height:min(88vh,820px);">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <strong>Explorador de Pastas</strong>
+          <span style="font-size:12px; color:var(--muted);">Escolha onde estão as pastas ou clique na pasta do dia/local para abrir as fotos</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-sm" id="btnExpDefaultFotos">Pasta Fotos/ do projeto</button>
+          <button class="btn btn-primary btn-sm" id="btnExpPickNative">Procurar pasta no Windows...</button>
+          <button class="btn btn-sm" id="btnCloseExplorer">Fechar</button>
+        </div>
+      </div>
+
+      <div class="exp-toolbar">
+        <button class="btn btn-sm" id="btnExpUp" title="Subir para pasta pai">↑ Subir</button>
+        <div class="exp-breadcrumbs" id="expBreadcrumbs"></div>
+        <div id="expDrives" style="display:flex; gap:4px;"></div>
+      </div>
+
+      <div class="exp-toolbar" style="background:var(--panel);">
+        <input id="expPathInput" class="input" placeholder="Ou cole aqui o caminho da pasta..." style="flex:1; min-width:220px; font-family:Consolas,monospace; font-size:12px;" />
+        <button class="btn btn-sm" id="btnExpGoPath">Ir</button>
+        <input id="expSearch" class="input" placeholder="Filtrar pasta (ex.: IBGE, 16_11, FAL)..." style="width:240px;" />
+        <label class="checkbox-inline">
+          <input type="checkbox" id="expOnlyPending" />
+          Só pendentes
+        </label>
+        <button class="btn btn-sm" id="btnExpToggleView">Lista</button>
+      </div>
+
+      <div class="exp-body">
+        <div id="expDirectBanner" style="display:none; margin-bottom:12px; padding:10px 14px; border-radius:8px; background:rgba(56,189,248,0.12); border:1px solid var(--accent); align-items:center; justify-content:space-between; gap:10px;">
+          <span id="expDirectText" style="font-size:13px;"></span>
+          <button class="btn btn-primary btn-sm" id="btnExpOpenCurrentDirect">Abrir fotos desta pasta</button>
+        </div>
+        <div id="expFoldersContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="photoChoiceModal" style="z-index:95;">
+    <div class="modal-card" style="width:min(480px,95vw); height:auto;">
+      <div class="modal-head">
+        <strong>Este registro já possui foto vinculada</strong>
+        <button class="btn btn-sm" id="btnPhotoChoiceClose">Cancelar</button>
+      </div>
+      <div style="padding:16px; display:flex; flex-direction:column; gap:12px; font-size:13px;">
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+          <div><span style="color:var(--muted);">Já vinculada(s):</span> <strong id="pcExistingPhotos" style="font-family:Consolas,monospace; color:var(--accent);"></strong></div>
+          <div><span style="color:var(--muted);">Foto aberta agora:</span> <strong id="pcCurrentPhoto" style="font-family:Consolas,monospace; color:var(--green);"></strong></div>
+        </div>
+        <div style="color:var(--muted);">O que você deseja fazer com a foto aberta agora antes de salvar?</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-success" id="btnPcBoth" style="justify-content:center;">Salvar as duas (manter antiga + adicionar atual)</button>
+          <button class="btn btn-primary" id="btnPcReplace" style="justify-content:center;">Trocar pela foto atual</button>
+          <button class="btn" id="btnPcKeep" style="justify-content:center;">Manter só a(s) antiga(s)</button>
+          <button class="btn btn-danger" id="btnPcCancel" style="justify-content:center;">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -958,6 +1255,7 @@
       locais: [],
       records: [],
       currentFolder: "",
+      currentFolderPath: "",
       parsedDate: "",
       parsedLocal: "",
       files: [],
@@ -972,6 +1270,9 @@
       dragging: false,
       dragStartX: 0,
       dragStartY: 0,
+      expPath: "",
+      expData: null,
+      expView: "grid",
     };
 
     const $ = (id) => document.getElementById(id);
@@ -987,7 +1288,12 @@
     async function api(url, opts = {}) {
       const res = await fetch(url, opts);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erro na requisição");
+      if (!res.ok) {
+        const err = new Error(data.error || "Erro na requisição");
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
       return data;
     }
 
@@ -1012,35 +1318,181 @@
 
       $("locaisList").innerHTML = state.locais.map((l) => `<option value="${escapeHtml(l)}"></option>`).join("");
       $("totalRecordsBadge").textContent = state.records.length;
+      updateResponsaveisList();
 
-      renderFolderSelect();
-
-      const pending = state.folders.find((f) => f.recorded_count === 0) || state.folders[0];
-      if (pending) {
-        $("folderSelect").value = pending.name;
-        await openFolder(pending.name);
-      }
+      updateSiblingButtons();
+      await openExplorer(fData.fotos_dir || "");
     }
 
-    function renderFolderSelect() {
-      const onlyPending = $("onlyPendingFolders").checked;
-      const list = onlyPending ? state.folders.filter((f) => f.recorded_count === 0) : state.folders;
-      const current = $("folderSelect").value || state.currentFolder;
-      $("folderSelect").innerHTML = list
-        .map((f) => {
-          const status = f.recorded_count > 0 ? `✓ ${f.recorded_count} reg.` : "Pendente";
-          return `<option value="${escapeHtml(f.name)}">${escapeHtml(f.name)} — ${f.file_count} fotos (${status})</option>`;
+    function updateResponsaveisList() {
+      const unique = Array.from(
+        new Set(state.records.map((r) => (r.responsavel || "").trim()).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+      $("responsaveisList").innerHTML = unique.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+    }
+
+    function updateSiblingButtons() {
+      const idx = state.folders.findIndex((f) => f.path === state.currentFolderPath || f.name === state.currentFolder);
+      $("btnPrevFolder").disabled = idx <= 0;
+      $("btnNextFolder").disabled = idx < 0 || idx >= state.folders.length - 1;
+    }
+
+    async function refreshFoldersAndRecords() {
+      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
+      state.folders = fData.folders;
+      state.records = rData.records;
+      $("totalRecordsBadge").textContent = state.records.length;
+      updateResponsaveisList();
+      updateSiblingButtons();
+    }
+
+    async function openExplorer(targetPath = "") {
+      $("explorerModal").style.display = "flex";
+      await loadExplorerPath(targetPath);
+      $("expSearch").focus();
+    }
+
+    async function loadExplorerPath(targetPath = "") {
+      const url = targetPath ? `/api/browse?path=${encodeURIComponent(targetPath)}` : "/api/browse";
+      const data = await api(url);
+      state.expPath = data.current_path;
+      state.expData = data;
+      $("expPathInput").value = data.current_path;
+      $("btnExpUp").disabled = !data.parent_path;
+
+      $("expBreadcrumbs").innerHTML = data.breadcrumbs
+        .map((c, i) => {
+          const sep = i > 0 ? `<span class="exp-sep">›</span>` : "";
+          return `${sep}<button type="button" class="exp-crumb" data-path="${escapeHtml(c.path)}">${escapeHtml(c.name)}</button>`;
         })
         .join("");
-      if (list.some((f) => f.name === current)) {
-        $("folderSelect").value = current;
+
+      $("expDrives").innerHTML = (data.drives || [])
+        .map((d) => `<button type="button" class="btn btn-sm" data-drive="${escapeHtml(d)}">${escapeHtml(d.replace("\\", ""))}</button>`)
+        .join("");
+
+      const banner = $("expDirectBanner");
+      if (data.direct_media_count > 0) {
+        banner.style.display = "flex";
+        $("expDirectText").textContent = `A pasta atual (${data.current_path}) possui ${data.direct_media_count} fotos/vídeos diretamente nela.`;
+      } else {
+        banner.style.display = "none";
       }
+
+      renderExplorerItems();
     }
 
-    async function openFolder(folderName) {
-      if (!folderName) return;
-      const data = await api(`/api/folder?name=${encodeURIComponent(folderName)}`);
+    function folderSvg(isDone) {
+      const fill = isDone ? "#22c55e" : "#eab308";
+      const back = isDone ? "#15803d" : "#ca8a04";
+      return `<svg class="exp-folder-icon" viewBox="0 0 24 24" fill="none">
+        <path d="M3 6a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v1H3V6z" fill="${back}"/>
+        <rect x="2" y="7.5" width="20" height="12.5" rx="2" fill="${fill}"/>
+        ${isDone ? '<path d="M9 14l2 2 4-4" stroke="#052e16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' : ""}
+      </svg>`;
+    }
+
+    function getFolderStatus(f) {
+      if (f.media_count === 0) {
+        return {
+          done: false,
+          badge: `<span class="badge badge-muted">${f.subfolder_count} subpastas</span>`,
+        };
+      }
+      if (f.recorded_count >= 20) {
+        return {
+          done: true,
+          badge: `<span class="badge badge-green">✓ ${f.recorded_count} reg.</span>`,
+        };
+      }
+      return {
+        done: false,
+        badge: `<span class="badge badge-amber">${f.recorded_count}/20 (Pendente)</span>`,
+      };
+    }
+
+    function renderExplorerItems() {
+      if (!state.expData) return;
+      const q = $("expSearch").value.trim().toLowerCase();
+      const onlyPending = $("expOnlyPending").checked;
+
+      let list = state.expData.folders || [];
+      if (onlyPending) {
+        list = list.filter((f) => f.media_count > 0 && f.recorded_count < 20);
+      }
+      if (q) {
+        list = list.filter((f) =>
+          `${f.name} ${f.parsed_date} ${f.parsed_local}`.toLowerCase().includes(q)
+        );
+      }
+
+      const container = $("expFoldersContainer");
+      if (!list.length) {
+        container.innerHTML = `<div style="color:var(--muted); padding:24px; text-align:center; font-size:13px;">Nenhuma pasta encontrada aqui com esses filtros.</div>`;
+        return;
+      }
+
+      if (state.expView === "list") {
+        container.className = "exp-list";
+        container.innerHTML = list
+          .map((f) => {
+            const isCur = f.path === state.currentFolderPath;
+            const st = getFolderStatus(f);
+            const meta = f.parsed_date || f.parsed_local ? `${f.parsed_date} · ${f.parsed_local}` : "Pasta";
+            const actions =
+              f.media_count > 0 && f.subfolder_count > 0
+                ? `<div style="display:flex; gap:4px;"><button class="btn btn-sm" data-enter="${escapeHtml(f.path)}">Entrar</button><button class="btn btn-primary btn-sm" data-open="${escapeHtml(f.path)}">Abrir fotos</button></div>`
+                : `<span></span>`;
+            return `
+              <div class="exp-row ${isCur ? "current" : ""}" data-path="${escapeHtml(f.path)}" data-media="${f.media_count}" data-subs="${f.subfolder_count}">
+                ${folderSvg(st.done)}
+                <strong>${escapeHtml(f.name)}</strong>
+                <span style="color:var(--muted); font-size:12px;">${escapeHtml(meta)}</span>
+                <span style="color:var(--muted); font-size:12px;">${f.media_count} fotos</span>
+                ${st.badge}
+                ${actions}
+              </div>
+            `;
+          })
+          .join("");
+        return;
+      }
+
+      container.className = "exp-grid";
+      container.innerHTML = list
+        .map((f) => {
+          const isCur = f.path === state.currentFolderPath;
+          const st = getFolderStatus(f);
+          const meta = f.parsed_date || f.parsed_local ? `${f.parsed_date} · ${f.parsed_local}` : "Navegar nesta pasta";
+          const bothBtns =
+            f.media_count > 0 && f.subfolder_count > 0
+              ? `<div style="display:flex; gap:6px; margin-top:4px;"><button class="btn btn-sm" style="flex:1;" data-enter="${escapeHtml(f.path)}">Entrar (${f.subfolder_count})</button><button class="btn btn-primary btn-sm" style="flex:1;" data-open="${escapeHtml(f.path)}">Abrir (${f.media_count})</button></div>`
+              : "";
+          return `
+            <div class="exp-card ${isCur ? "current" : ""}" data-path="${escapeHtml(f.path)}" data-media="${f.media_count}" data-subs="${f.subfolder_count}">
+              <div class="exp-card-top">
+                ${folderSvg(st.done)}
+                <div>
+                  <div class="exp-card-name">${escapeHtml(f.name)}</div>
+                  <div style="font-size:11px; color:var(--muted); margin-top:2px;">${escapeHtml(meta)}</div>
+                </div>
+              </div>
+              <div class="exp-card-meta">
+                <span>${f.media_count > 0 ? `${f.media_count} fotos` : `${f.subfolder_count} pastas`}</span>
+                ${st.badge}
+              </div>
+              ${bothBtns}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function openFolder(folderPathOrName, autoShowFirst = true) {
+      if (!folderPathOrName) return;
+      const data = await api(`/api/folder?path=${encodeURIComponent(folderPathOrName)}`);
       state.currentFolder = data.folder;
+      state.currentFolderPath = data.folder_path || folderPathOrName;
       state.parsedDate = data.parsed_date || "";
       state.parsedLocal = data.parsed_local || "";
       state.files = data.files || [];
@@ -1048,18 +1500,26 @@
 
       $("currentFolderBadge").textContent = state.currentFolder;
       $("viewerFolderName").textContent = `Pasta: ${state.currentFolder}`;
+      $("headerFolderName").textContent = `📁 ${state.currentFolder}`;
+      $("headerFolderName").title = state.currentFolderPath;
 
       if (!state.editingId) {
         $("inpData").value = state.parsedDate;
         $("inpLocal").value = state.parsedLocal;
       }
 
+      $("explorerModal").style.display = "none";
+      await refreshFoldersAndRecords();
       renderFilmstrip();
       renderFolderRecords();
-      if (state.fileIndex >= 0) {
-        showPhoto(0);
-      } else {
-        clearViewer();
+      renderSlotGrid();
+      updateDuplicateNotice();
+      if (autoShowFirst) {
+        if (state.fileIndex >= 0) {
+          showPhoto(0);
+        } else {
+          clearViewer();
+        }
       }
     }
 
@@ -1087,7 +1547,7 @@
 
           const imgHtml =
             f.kind === "image"
-              ? `<img loading="lazy" src="/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=thumb" alt="" />`
+              ? `<img loading="lazy" src="/api/image?folder=${encodeURIComponent(state.currentFolderPath || state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=thumb" alt="" />`
               : `<div style="height:62px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#38bdf8;">VÍDEO</div>`;
           const title = usedMap.has(f.name) ? `${f.name} (usado em ${usedMap.get(f.name)})` : f.name;
           return `<div class="${classes.join(" ")}" data-idx="${idx}" title="${escapeHtml(title)}">${imgHtml}<div class="thumb-name">${escapeHtml(f.name)}</div></div>`;
@@ -1156,12 +1616,12 @@
         img.style.display = "none";
         loading.style.display = "none";
         vid.style.display = "block";
-        vid.src = `/api/video?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}`;
+        vid.src = `/api/video?folder=${encodeURIComponent(state.currentFolderPath || state.currentFolder)}&file=${encodeURIComponent(f.name)}`;
       } else {
         vid.pause();
         vid.style.display = "none";
         loading.style.display = "block";
-        const url = `/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=full`;
+        const url = `/api/image?folder=${encodeURIComponent(state.currentFolderPath || state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=full`;
         img.onload = () => {
           if (state.fileIndex !== idx) return;
           loading.style.display = "none";
@@ -1187,7 +1647,7 @@
       [idx + 1, idx + 2, idx - 1].forEach((i) => {
         if (i >= 0 && i < state.files.length && state.files[i].kind === "image") {
           const pre = new Image();
-          pre.src = `/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(state.files[i].name)}&mode=full`;
+          pre.src = `/api/image?folder=${encodeURIComponent(state.currentFolderPath || state.currentFolder)}&file=${encodeURIComponent(state.files[i].name)}&mode=full`;
         }
       });
     }
@@ -1291,6 +1751,114 @@
       }
     }
 
+    const STANDARD_SLOTS = [
+      ...Array.from({ length: 10 }, (_, i) => `A${i + 1}`),
+      ...Array.from({ length: 10 }, (_, i) => `V${i + 1}`),
+    ];
+
+    function findMatchingRecord(etiqueta, dataVal, localVal, excludeId = null) {
+      const etq = (etiqueta || "").trim().toUpperCase();
+      const dat = (dataVal || "").trim();
+      const loc = (localVal || "").trim().toLowerCase();
+      if (!etq) return null;
+      return (
+        state.records.find(
+          (r) =>
+            r.id !== excludeId &&
+            r.etiqueta.trim().toUpperCase() === etq &&
+            r.data.trim() === dat &&
+            r.local.trim().toLowerCase() === loc
+        ) || null
+      );
+    }
+
+    function renderSlotGrid() {
+      const dat = ($("inpData").value || state.parsedDate || "").trim();
+      const loc = ($("inpLocal").value || state.parsedLocal || "").trim().toLowerCase();
+      const activeEtq = ($("inpEtiqueta").value || "").trim().toUpperCase();
+
+      const map = new Map();
+      for (const r of state.records) {
+        if (r.data.trim() === dat && r.local.trim().toLowerCase() === loc) {
+          const key = r.etiqueta.trim().toUpperCase();
+          if (!map.has(key) || !isRecordBlank(r)) map.set(key, r);
+        }
+      }
+
+      let doneCount = 0;
+      for (const slot of STANDARD_SLOTS) {
+        const rec = map.get(slot);
+        if (rec && !isRecordBlank(rec)) doneCount++;
+      }
+      $("slotSummary").textContent = `${doneCount}/20 preenchidos`;
+
+      $("slotGrid").innerHTML = STANDARD_SLOTS.map((slot) => {
+        const rec = map.get(slot);
+        const cls = ["slot-btn"];
+        if (rec) cls.push(isRecordBlank(rec) ? "blank" : "done");
+        if (slot === activeEtq) cls.push("active");
+        const title = rec
+          ? isRecordBlank(rec)
+            ? `${slot} — Em aberto (clique para preencher)`
+            : `${slot} — Já cadastrado (clique para editar)`
+          : `${slot} — Pendente (clique para cadastrar)`;
+        return `<button type="button" class="${cls.join(" ")}" data-slot="${slot}" title="${title}">${slot}</button>`;
+      }).join("");
+    }
+
+    function updateDuplicateNotice() {
+      const notice = $("dupNotice");
+      const textEl = $("dupNoticeText");
+      const btnLoad = $("btnLoadExisting");
+      const etq = $("inpEtiqueta").value.trim();
+      const dat = $("inpData").value.trim();
+      const loc = $("inpLocal").value.trim();
+
+      const match = findMatchingRecord(etq, dat, loc, state.editingId);
+      if (!match) {
+        notice.style.display = "none";
+        notice.dataset.matchId = "";
+        return;
+      }
+
+      notice.style.display = "flex";
+      notice.dataset.matchId = String(match.id);
+      if (isRecordBlank(match)) {
+        notice.className = "dup-notice info";
+        textEl.textContent = `Linha em aberto #${match.id} (${match.etiqueta}) será preenchida ao salvar.`;
+        btnLoad.style.display = "none";
+      } else {
+        notice.className = "dup-notice";
+        textEl.textContent = `⚠️ ${match.etiqueta} já cadastrado neste dia/local!`;
+        btnLoad.style.display = "inline-flex";
+      }
+    }
+
+    function askPhotoConflictChoice(existingPhotos, currentPhoto) {
+      return new Promise((resolve) => {
+        const modal = $("photoChoiceModal");
+        $("pcExistingPhotos").textContent = existingPhotos.join(", ");
+        $("pcCurrentPhoto").textContent = currentPhoto;
+        modal.style.display = "flex";
+
+        const done = (choice) => {
+          modal.style.display = "none";
+          $("btnPcBoth").onclick = null;
+          $("btnPcReplace").onclick = null;
+          $("btnPcKeep").onclick = null;
+          $("btnPcCancel").onclick = null;
+          $("btnPhotoChoiceClose").onclick = null;
+          resolve(choice);
+        };
+
+        $("btnPcBoth").onclick = () => done("both");
+        $("btnPcReplace").onclick = () => done("replace");
+        $("btnPcKeep").onclick = () => done("keep");
+        $("btnPcCancel").onclick = () => done("cancel");
+        $("btnPhotoChoiceClose").onclick = () => done("cancel");
+      });
+    }
+
     function resetForm(keepFolderMeta = true) {
       state.editingId = null;
       state.linkedFiles = [];
@@ -1311,12 +1879,17 @@
       renderLinkedChips();
       renderFilmstrip();
       renderFolderRecords();
+      renderSlotGrid();
+      updateDuplicateNotice();
       $("inpEtiqueta").focus();
     }
 
-    function loadRecordIntoForm(rec) {
+    async function loadRecordIntoForm(rec) {
       state.editingId = rec.id;
-      $("formModeTitle").textContent = `Editando #${rec.id} (${rec.etiqueta || "sem etiqueta"})`;
+      const blank = isRecordBlank(rec);
+      $("formModeTitle").textContent = blank
+        ? `Preenchendo #${rec.id} (${rec.etiqueta})`
+        : `Editando #${rec.id} (${rec.etiqueta || "sem etiqueta"})`;
       $("btnDeleteRecord").style.display = "inline-flex";
       $("inpEtiqueta").value = rec.etiqueta;
       $("inpData").value = rec.data;
@@ -1327,6 +1900,7 @@
       $("inpMamifero").value = parseInt(rec.mamifero || "0", 10) || 0;
       $("inpReptil").value = parseInt(rec.reptil || "0", 10) || 0;
       $("chkNaoReposta").checked =
+        !blank &&
         (parseInt(rec.artropode || "0", 10) || 0) === 0 &&
         (parseInt(rec.ave || "0", 10) || 0) === 0 &&
         (parseInt(rec.mamifero || "0", 10) || 0) === 0 &&
@@ -1338,15 +1912,64 @@
       renderLinkedChips();
       renderFilmstrip();
       renderFolderRecords();
+      renderSlotGrid();
+      updateDuplicateNotice();
       switchTab("form");
+
+      const firstPhoto = state.linkedFiles[0];
+      if (firstPhoto) {
+        const curName = state.files[state.fileIndex]?.name || "";
+        if (!state.linkedFiles.includes(curName)) {
+          let idx = state.files.findIndex((f) => f.name === firstPhoto);
+          if (idx < 0) {
+            const folderMatch = state.folders.find(
+              (f) => f.parsed_date === rec.data && f.parsed_local.toLowerCase() === rec.local.toLowerCase()
+            );
+            if (folderMatch) {
+              await openFolder(folderMatch.path, false);
+              idx = state.files.findIndex((f) => f.name === firstPhoto);
+            }
+          }
+          if (idx >= 0) showPhoto(idx);
+        }
+      }
     }
 
-    async function saveRecord(andNew) {
+    async function saveRecord(andNew, overwrite = false, skipPhotoCheck = false) {
+      const etiqueta = $("inpEtiqueta").value.trim();
+      const dataVal = $("inpData").value.trim();
+      const localVal = $("inpLocal").value.trim();
+
+      if (!etiqueta) {
+        showToast("Informe o nome da etiqueta antes de salvar.");
+        $("inpEtiqueta").focus();
+        return;
+      }
+
+      const curFile = state.files[state.fileIndex]?.name || "";
+      if (!skipPhotoCheck && curFile) {
+        let existingPhotos = [...state.linkedFiles];
+        if (!existingPhotos.length && !state.editingId) {
+          const match = findMatchingRecord(etiqueta, dataVal, localVal);
+          if (match) existingPhotos = parseFileList(match.arquivos);
+        }
+
+        if (existingPhotos.length === 0) {
+          state.linkedFiles = [curFile];
+        } else if (!existingPhotos.includes(curFile)) {
+          const choice = await askPhotoConflictChoice(existingPhotos, curFile);
+          if (choice === "cancel") return;
+          if (choice === "both") state.linkedFiles = [...existingPhotos, curFile];
+          else if (choice === "replace") state.linkedFiles = [curFile];
+          else state.linkedFiles = [...existingPhotos];
+        }
+      }
+
       const payload = {
         id: state.editingId,
-        etiqueta: $("inpEtiqueta").value.trim(),
-        data: $("inpData").value.trim(),
-        local: $("inpLocal").value.trim(),
+        etiqueta,
+        data: dataVal,
+        local: localVal,
         responsavel: $("inpResponsavel").value.trim(),
         artropode: $("inpArtropode").value,
         ave: $("inpAve").value,
@@ -1355,33 +1978,38 @@
         nao_reposta: $("chkNaoReposta").checked,
         observacao: $("inpObs").value.trim(),
         arquivos: state.linkedFiles,
+        overwrite,
       };
 
-      if (!payload.etiqueta) {
-        showToast("Informe o nome da etiqueta antes de salvar.");
-        $("inpEtiqueta").focus();
-        return;
+      const url = state.editingId ? "/api/records/update" : "/api/records/add";
+      let res;
+      try {
+        res = await api(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {
+        if (err.status === 409 && !state.editingId && !overwrite) {
+          const ok = confirm(
+            `${err.message}\n\nDeseja ATUALIZAR o registro existente (#${err.data?.existing?.id || ""}) em vez de criar duplicado?`
+          );
+          if (ok) {
+            await saveRecord(andNew, true, true);
+          }
+          return;
+        }
+        throw err;
       }
 
-      const url = state.editingId ? "/api/records/update" : "/api/records/add";
-      const res = await api(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
-      state.folders = fData.folders;
-      state.records = rData.records;
-      $("totalRecordsBadge").textContent = state.records.length;
-      renderFolderSelect();
+      await refreshFoldersAndRecords();
 
       if (andNew) {
         showToast(`Salvo (${payload.etiqueta})! Pronto para o próximo.`);
         resetForm(true);
       } else {
         showToast(`Salvo (${payload.etiqueta})!`);
-        loadRecordIntoForm(res.record);
+        await loadRecordIntoForm(res.record);
       }
     }
 
@@ -1393,11 +2021,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: state.editingId }),
       });
-      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
-      state.folders = fData.folders;
-      state.records = rData.records;
-      $("totalRecordsBadge").textContent = state.records.length;
-      renderFolderSelect();
+      await refreshFoldersAndRecords();
       showToast("Registro excluído.");
       resetForm(true);
     }
@@ -1467,8 +2091,9 @@
       $("tabFolderRecords").style.display = tab === "folderRecords" ? "flex" : "none";
     }
 
-    function openSheetModal() {
+    async function openSheetModal() {
       $("sheetModal").style.display = "flex";
+      await refreshFoldersAndRecords().catch(() => {});
       renderSheetTable();
     }
 
@@ -1526,14 +2151,141 @@
         .join("");
     }
 
-    $("folderSelect").addEventListener("change", (e) => {
+    $("btnOpenExplorer").addEventListener("click", () => openExplorer(state.expPath || ""));
+    $("btnCloseExplorer").addEventListener("click", () => { $("explorerModal").style.display = "none"; });
+    $("btnExpUp").addEventListener("click", () => {
+      if (state.expData?.parent_path) loadExplorerPath(state.expData.parent_path);
+    });
+    $("btnExpDefaultFotos").addEventListener("click", () => {
+      if (state.expData?.default_fotos_dir) loadExplorerPath(state.expData.default_fotos_dir);
+    });
+    $("btnExpPickNative").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/browse/pick", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (res.ok && res.path) {
+          await loadExplorerPath(res.path);
+          await refreshFoldersAndRecords();
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    $("btnExpGoPath").addEventListener("click", async () => {
+      const p = $("expPathInput").value.trim();
+      if (!p) return;
+      try {
+        await api("/api/browse/set_root", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p }) });
+        await loadExplorerPath(p);
+        await refreshFoldersAndRecords();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+    $("expPathInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btnExpGoPath").click();
+    });
+    $("expSearch").addEventListener("input", renderExplorerItems);
+    $("expOnlyPending").addEventListener("change", renderExplorerItems);
+    $("btnExpToggleView").addEventListener("click", () => {
+      state.expView = state.expView === "grid" ? "list" : "grid";
+      $("btnExpToggleView").textContent = state.expView === "grid" ? "Lista" : "Grade";
+      renderExplorerItems();
+    });
+    $("expBreadcrumbs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".exp-crumb[data-path]");
+      if (btn) loadExplorerPath(btn.dataset.path);
+    });
+    $("expDrives").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-drive]");
+      if (btn) loadExplorerPath(btn.dataset.drive);
+    });
+    $("btnExpOpenCurrentDirect").addEventListener("click", async () => {
+      if (!state.expPath) return;
       state.editingId = null;
       state.linkedFiles = [];
-      openFolder(e.target.value);
+      await openFolder(state.expPath);
       resetForm(true);
     });
+    $("expFoldersContainer").addEventListener("click", async (e) => {
+      const enterBtn = e.target.closest("button[data-enter]");
+      if (enterBtn) {
+        e.stopPropagation();
+        await loadExplorerPath(enterBtn.dataset.enter);
+        return;
+      }
+      const openBtn = e.target.closest("button[data-open]");
+      if (openBtn) {
+        e.stopPropagation();
+        await api("/api/browse/set_root", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: state.expPath }) }).catch(() => {});
+        state.editingId = null;
+        state.linkedFiles = [];
+        await openFolder(openBtn.dataset.open);
+        resetForm(true);
+        return;
+      }
+      const item = e.target.closest("[data-path]");
+      if (!item) return;
+      const mediaCnt = parseInt(item.dataset.media || "0", 10);
+      const subCnt = parseInt(item.dataset.subs || "0", 10);
+      const targetPath = item.dataset.path;
+      if (mediaCnt > 0 && subCnt === 0) {
+        await api("/api/browse/set_root", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: state.expPath }) }).catch(() => {});
+        state.editingId = null;
+        state.linkedFiles = [];
+        await openFolder(targetPath);
+        resetForm(true);
+      } else {
+        await loadExplorerPath(targetPath);
+      }
+    });
+    $("btnPrevFolder").addEventListener("click", async () => {
+      const idx = state.folders.findIndex((f) => f.path === state.currentFolderPath || f.name === state.currentFolder);
+      if (idx > 0) {
+        state.editingId = null;
+        state.linkedFiles = [];
+        await openFolder(state.folders[idx - 1].path);
+        resetForm(true);
+      }
+    });
+    $("btnNextFolder").addEventListener("click", async () => {
+      const idx = state.folders.findIndex((f) => f.path === state.currentFolderPath || f.name === state.currentFolder);
+      if (idx >= 0 && idx < state.folders.length - 1) {
+        state.editingId = null;
+        state.linkedFiles = [];
+        await openFolder(state.folders[idx + 1].path);
+        resetForm(true);
+      }
+    });
+    $("slotGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".slot-btn[data-slot]");
+      if (!btn) return;
+      const slot = btn.dataset.slot;
+      const dat = $("inpData").value.trim() || state.parsedDate;
+      const loc = $("inpLocal").value.trim() || state.parsedLocal;
+      const existing = findMatchingRecord(slot, dat, loc);
+      if (existing) {
+        loadRecordIntoForm(existing);
+      } else {
+        resetForm(true);
+        $("inpEtiqueta").value = slot;
+        renderSlotGrid();
+        updateDuplicateNotice();
+      }
+    });
 
-    $("onlyPendingFolders").addEventListener("change", renderFolderSelect);
+    ["inpEtiqueta", "inpData", "inpLocal"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        renderSlotGrid();
+        updateDuplicateNotice();
+      });
+    });
+
+    $("btnLoadExisting").addEventListener("click", () => {
+      const matchId = parseInt($("dupNotice").dataset.matchId || "0", 10);
+      const rec = state.records.find((r) => r.id === matchId);
+      if (rec) loadRecordIntoForm(rec);
+    });
+
     $("btnPrevPhoto").addEventListener("click", () => showPhoto(state.fileIndex - 1));
     $("btnNextPhoto").addEventListener("click", () => showPhoto(state.fileIndex + 1));
     $("btnToggleLinkPhoto").addEventListener("click", toggleLinkCurrentPhoto);

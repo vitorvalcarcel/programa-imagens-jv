@@ -44,6 +44,7 @@ BASE_DIR = APP_DIR.parent
 FOTOS_DIR = BASE_DIR / "Fotos"
 CSV_PATH = BASE_DIR / "PIBIC - Lagartas(Dados_Ajustados).csv"
 BACKUP_DIR = APP_DIR / "backups"
+CONFIG_PATH = APP_DIR / "config.json"
 INDEX_PATH = APP_DIR / "index.html"
 
 CSV_HEADERS = [
@@ -501,13 +502,51 @@ def normalize_record_payload(payload):
     }
 
 
-def safe_resolve_media(folder_name: str, file_name: str) -> Path:
-    base = FOTOS_DIR.resolve()
-    target = (base / folder_name / file_name).resolve()
-    if not str(target).startswith(str(base) + os.sep):
-        raise PermissionError("Caminho inválido")
-    if not target.is_file():
+def get_root_dir() -> Path:
+    if CONFIG_PATH.is_file():
+        try:
+            cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            p = Path(cfg.get("root_dir", ""))
+            if p.is_dir():
+                return p.resolve()
+        except Exception:
+            pass
+    if FOTOS_DIR.is_dir():
+        return FOTOS_DIR.resolve()
+    return BASE_DIR.resolve()
+
+
+def set_root_dir(path_str: str) -> Path:
+    p = Path(path_str).expanduser().resolve()
+    if not p.is_dir():
+        raise FileNotFoundError("Pasta não encontrada.")
+    CONFIG_PATH.write_text(json.dumps({"root_dir": str(p)}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return p
+
+
+def resolve_folder_path(folder_param: str) -> Path:
+    raw = (folder_param or "").strip()
+    if not raw:
+        raise FileNotFoundError("Pasta não informada.")
+    p = Path(raw)
+    if p.is_absolute() and p.is_dir():
+        return p.resolve()
+    for base in (get_root_dir(), FOTOS_DIR.resolve(), BASE_DIR.resolve()):
+        cand = (base / raw).resolve()
+        if cand.is_dir():
+            return cand
+    raise FileNotFoundError("Pasta não encontrada.")
+
+
+def safe_resolve_media(folder_param: str, file_name: str) -> Path:
+    if not file_name or Path(file_name).name != file_name:
+        raise PermissionError("Nome de arquivo inválido.")
+    folder_dir = resolve_folder_path(folder_param)
+    target = (folder_dir / file_name).resolve()
+    if target.parent != folder_dir or not target.is_file():
         raise FileNotFoundError("Arquivo não encontrado")
+    if target.suffix.lower() not in (IMAGE_EXTS | VIDEO_EXTS):
+        raise PermissionError("Formato não permitido.")
     return target
 
 
@@ -593,8 +632,9 @@ class AppHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/folders":
-            if not FOTOS_DIR.exists():
-                self.send_json(200, {"folders": [], "fotos_dir": str(FOTOS_DIR), "csv_path": str(CSV_PATH)})
+            root_dir = get_root_dir()
+            if not root_dir.exists():
+                self.send_json(200, {"folders": [], "locais": CANONICAL_LOCAIS, "fotos_dir": str(root_dir), "csv_path": str(CSV_PATH)})
                 return
             records = read_records()
             count_by_pair = {}
@@ -605,11 +645,11 @@ class AppHandler(BaseHTTPRequestHandler):
 
             folders = []
             names = sorted(
-                [d.name for d in FOTOS_DIR.iterdir() if d.is_dir()],
+                [d.name for d in root_dir.iterdir() if d.is_dir() and not d.name.startswith(".")],
                 key=folder_sort_key,
             )
             for name in names:
-                fdir = FOTOS_DIR / name
+                fdir = root_dir / name
                 media = [
                     p.name
                     for p in fdir.iterdir()
@@ -620,6 +660,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 folders.append(
                     {
                         "name": name,
+                        "path": str(fdir),
                         "file_count": len(media),
                         "parsed_date": d_str,
                         "parsed_local": l_str,
@@ -631,20 +672,106 @@ class AppHandler(BaseHTTPRequestHandler):
                 {
                     "folders": folders,
                     "locais": CANONICAL_LOCAIS,
-                    "fotos_dir": str(FOTOS_DIR),
+                    "fotos_dir": str(root_dir),
+                    "default_fotos_dir": str(FOTOS_DIR),
                     "csv_path": str(CSV_PATH),
                 },
             )
             return
 
+        if path == "/api/browse":
+            raw_path = qs.get("path", [""])[0].strip()
+            try:
+                cur = Path(raw_path).resolve() if raw_path else get_root_dir()
+                if not cur.is_dir():
+                    cur = get_root_dir()
+            except Exception:
+                cur = get_root_dir()
+
+            records = read_records()
+            count_by_pair = {}
+            for r in records:
+                key = (r["data"], r["local"].lower())
+                if any(r[k] != "" for k in ("artropode", "ave", "mamifero", "reptil")):
+                    count_by_pair[key] = count_by_pair.get(key, 0) + 1
+
+            skip_names = {".git", "__pycache__", "node_modules"}
+            folders = []
+            direct_media_count = 0
+            try:
+                entries = list(cur.iterdir())
+            except PermissionError:
+                entries = []
+
+            for p in entries:
+                if p.is_file() and p.suffix.lower() in (IMAGE_EXTS | VIDEO_EXTS):
+                    direct_media_count += 1
+
+            dirs = sorted(
+                [p for p in entries if p.is_dir() and p.name not in skip_names and not p.name.startswith(".")],
+                key=lambda d: folder_sort_key(d.name),
+            )
+            for d in dirs:
+                media_cnt = 0
+                sub_cnt = 0
+                try:
+                    for item in d.iterdir():
+                        if item.is_file() and item.suffix.lower() in (IMAGE_EXTS | VIDEO_EXTS):
+                            media_cnt += 1
+                        elif item.is_dir() and item.name not in skip_names and not item.name.startswith("."):
+                            sub_cnt += 1
+                except PermissionError:
+                    pass
+                d_str, l_str = parse_folder_metadata(d.name)
+                rec_count = count_by_pair.get((d_str, l_str.lower()), 0)
+                folders.append(
+                    {
+                        "name": d.name,
+                        "path": str(d),
+                        "media_count": media_cnt,
+                        "subfolder_count": sub_cnt,
+                        "parsed_date": d_str,
+                        "parsed_local": l_str,
+                        "recorded_count": rec_count,
+                    }
+                )
+
+            breadcrumbs = []
+            parts_cur = cur
+            chain = []
+            while True:
+                label = parts_cur.name or str(parts_cur)
+                chain.append({"name": label, "path": str(parts_cur)})
+                if parts_cur.parent == parts_cur:
+                    break
+                parts_cur = parts_cur.parent
+            breadcrumbs = list(reversed(chain))
+            parent_path = str(cur.parent) if cur.parent != cur else ""
+            drives = [f"{chr(c)}:\\" for c in range(65, 91) if Path(f"{chr(c)}:\\").exists()]
+
+            self.send_json(
+                200,
+                {
+                    "current_path": str(cur),
+                    "parent_path": parent_path,
+                    "breadcrumbs": breadcrumbs,
+                    "drives": drives,
+                    "default_fotos_dir": str(FOTOS_DIR),
+                    "root_dir": str(get_root_dir()),
+                    "direct_media_count": direct_media_count,
+                    "folders": folders,
+                },
+            )
+            return
+
         if path == "/api/folder":
-            folder = qs.get("name", [""])[0]
-            if not folder:
+            folder_param = qs.get("path", [""])[0] or qs.get("name", [""])[0]
+            if not folder_param:
                 self.send_json(400, {"error": "Pasta não informada"})
                 return
-            base = FOTOS_DIR.resolve()
-            target = (base / folder).resolve()
-            if not str(target).startswith(str(base) + os.sep) or not target.is_dir():
+            try:
+                target = resolve_folder_path(folder_param)
+            except FileNotFoundError:
                 self.send_json(404, {"error": "Pasta não encontrada"})
                 return
             files = []
@@ -659,11 +786,12 @@ class AppHandler(BaseHTTPRequestHandler):
                 else:
                     continue
                 files.append({"name": p.name, "ext": ext, "kind": kind, "size": p.stat().st_size})
-            d_str, l_str = parse_folder_metadata(folder)
+            d_str, l_str = parse_folder_metadata(target.name)
             self.send_json(
                 200,
                 {
-                    "folder": folder,
+                    "folder": target.name,
+                    "folder_path": str(target),
                     "parsed_date": d_str,
                     "parsed_local": l_str,
                     "files": files,
@@ -739,6 +867,41 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "Informe o nome da etiqueta."})
                 return
             records = read_records()
+            dup_idx = next(
+                (
+                    i
+                    for i, r in enumerate(records)
+                    if r["data"] == rec["data"]
+                    and r["local"].lower() == rec["local"].lower()
+                    and r["etiqueta"].upper() == rec["etiqueta"].upper()
+                ),
+                None,
+            )
+            if dup_idx is not None:
+                existing = records[dup_idx]
+                is_blank = all(existing[k] == "" for k in ("artropode", "ave", "mamifero", "reptil"))
+                overwrite = bool(payload.get("overwrite", False))
+                if is_blank or overwrite:
+                    if not rec["responsavel"] and existing["responsavel"]:
+                        rec["responsavel"] = existing["responsavel"]
+                    records[dup_idx] = rec
+                    write_records(records)
+                    updated = read_records()
+                    self.send_json(
+                        200,
+                        {"ok": True, "record": updated[dup_idx], "total": len(updated), "updated_existing": True},
+                    )
+                    return
+                self.send_json(
+                    409,
+                    {
+                        "error": f"{rec['etiqueta']} já está cadastrado para {rec['data']} — {rec['local']}.",
+                        "conflict": True,
+                        "existing": existing,
+                    },
+                )
+                return
+
             records.append(rec)
             write_records(records)
             updated = read_records()
@@ -757,6 +920,27 @@ class AppHandler(BaseHTTPRequestHandler):
             records = read_records()
             if row_id > len(records):
                 self.send_json(404, {"error": "Registro não encontrado."})
+                return
+            dup_idx = next(
+                (
+                    i
+                    for i, r in enumerate(records)
+                    if i != (row_id - 1)
+                    and r["data"] == rec["data"]
+                    and r["local"].lower() == rec["local"].lower()
+                    and r["etiqueta"].upper() == rec["etiqueta"].upper()
+                ),
+                None,
+            )
+            if dup_idx is not None:
+                self.send_json(
+                    409,
+                    {
+                        "error": f"Já existe outro registro {rec['etiqueta']} para {rec['data']} — {rec['local']}.",
+                        "conflict": True,
+                        "existing": records[dup_idx],
+                    },
+                )
                 return
             records[row_id - 1] = rec
             write_records(records)
@@ -777,6 +961,34 @@ class AppHandler(BaseHTTPRequestHandler):
             write_records(records)
             updated = read_records()
             self.send_json(200, {"ok": True, "total": len(updated)})
+            return
+
+        if path == "/api/browse/pick":
+            initial = str(get_root_dir())
+            script = (
+                "import tkinter as tk, tkinter.filedialog as fd; "
+                "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True); "
+                f"print(fd.askdirectory(initialdir={initial!r}, title='Selecione a pasta onde estão as fotos') or '')"
+            )
+            try:
+                res = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=120)
+                chosen = res.stdout.strip()
+                if not chosen:
+                    self.send_json(200, {"ok": False, "cancelled": True})
+                    return
+                saved = set_root_dir(chosen)
+                self.send_json(200, {"ok": True, "path": str(saved)})
+            except Exception as exc:
+                self.send_json(500, {"error": f"Erro ao abrir seletor de pasta: {exc}"})
+            return
+
+        if path == "/api/browse/set_root":
+            target_path = str(payload.get("path", "")).strip()
+            try:
+                saved = set_root_dir(target_path)
+                self.send_json(200, {"ok": True, "path": str(saved)})
+            except Exception as exc:
+                self.send_json(400, {"error": str(exc)})
             return
 
         if path == "/api/import":
