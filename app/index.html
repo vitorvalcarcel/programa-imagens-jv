@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise de Lagartas — PIBIC</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #182028;
+      --panel-2: #1f2933;
+      --border: #2e3b48;
+      --text: #e8eef4;
+      --muted: #93a4b6;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .folder-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 720px;
+    }
+
+    select, input, textarea, button {
+      font: inherit;
+      color: var(--text);
+    }
+
+    .input, .select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+    }
+
+    #folderSelect {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #293644; border-color: #425466; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent-2);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #0369a1; }
+
+    .btn-success {
+      background: #15803d;
+      border-color: var(--green);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-success:hover { background: #166534; }
+
+    .btn-danger {
+      background: #991b1b;
+      border-color: var(--red);
+      color: #fff;
+    }
+    .btn-danger:hover { background: #7f1d1d; }
+
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 430px;
+      min-height: 0;
+    }
+
+    .viewer-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: #0a0d11;
+      border-right: 1px solid var(--border);
+    }
+
+    .viewer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    .file-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(34,197,94,0.35); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+    .badge-muted { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+
+    .viewer-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .canvas-stage.dragging { cursor: grabbing; }
+
+    #photoImg {
+      max-width: none;
+      max-height: none;
+      transform-origin: center center;
+      pointer-events: none;
+      display: none;
+      will-change: transform;
+    }
+
+    #videoPlayer {
+      max-width: 92%;
+      max-height: 92%;
+      display: none;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    .stage-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+      font-size: 14px;
+    }
+
+    .stage-loading {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 20, 25, 0.88);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--accent);
+      display: none;
+      z-index: 5;
+    }
+
+    .filmstrip {
+      height: 102px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .thumb-card {
+      position: relative;
+      width: 78px;
+      height: 82px;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      background: var(--bg);
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-card img {
+      width: 100%;
+      height: 62px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-card .thumb-name {
+      width: 100%;
+      font-size: 10px;
+      text-align: center;
+      padding: 2px 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: rgba(0, 0, 0, 0.72);
+      color: #d5e0eb;
+    }
+
+    .thumb-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .thumb-card.linked::after {
+      content: "✓";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-card.used-other:not(.linked)::after {
+      content: "•";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--amber);
+      color: #451a03;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .side-pane {
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .side-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: var(--panel);
+    }
+
+    .side-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .form-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field .input {
+      width: 100%;
+    }
+
+    .folder-banner {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .folder-banner span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .folder-banner strong {
+      color: var(--accent);
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+
+    .chips-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chips-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 24px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent-2);
+      color: var(--text);
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      cursor: pointer;
+    }
+
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+    .chip button:hover { color: var(--red); }
+
+    .pred-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pred-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pred-card.nonzero {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .pred-label {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper button {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .stepper button:hover { background: #2c3a47; }
+
+    .stepper input {
+      width: 48px;
+      text-align: center;
+      padding: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .auto-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+    }
+
+    .obs-input {
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .obs-input:focus { border-color: var(--accent); }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-actions .btn { flex: 1; justify-content: center; padding: 9px 10px; }
+
+    .records-section {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .record-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .record-item:hover { border-color: var(--accent); }
+    .record-item.editing { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+
+    .record-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .record-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: min(1150px, 96vw);
+      height: min(86vh, 840px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-strip {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .table-wrap {
+      flex: 1;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-2);
+      z-index: 2;
+      font-weight: 700;
+    }
+
+    tr:hover td { background: rgba(56, 189, 248, 0.06); }
+
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>PIBIC Lagartas</span>
+    </div>
+
+    <div class="folder-bar">
+      <select id="folderSelect" class="select" title="Escolha a pasta de fotos"></select>
+      <label class="checkbox-inline" title="Mostrar somente pastas sem registros salvos">
+        <input type="checkbox" id="onlyPendingFolders" />
+        Só pendentes
+      </label>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn" id="btnImportCsv" title="Importar planilha CSV antiga ou ajustada">Importar CSV</button>
+      <button class="btn" id="btnOpenSheet">Planilha (<span id="totalRecordsBadge">0</span>)</button>
+      <a class="btn" href="/api/export" download>Baixar CSV</a>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <section class="viewer-pane">
+      <div class="viewer-toolbar">
+        <div class="viewer-info">
+          <span class="file-pill" id="viewerFolderName" title="Pasta atualmente aberta" style="color:var(--accent); border-color:rgba(56,189,248,0.4);">Pasta: —</span>
+          <button class="btn btn-sm" id="btnPrevPhoto" title="Foto anterior (←)">← Anterior</button>
+          <span class="file-pill" id="photoCounter">0 / 0</span>
+          <button class="btn btn-sm" id="btnNextPhoto" title="Próxima foto (→)">Próxima →</button>
+          <span class="file-pill" id="photoName">—</span>
+          <span class="badge badge-muted" id="photoLinkBadge" style="display:none;"></span>
+        </div>
+
+        <div class="viewer-controls">
+          <button class="btn btn-primary btn-sm" id="btnToggleLinkPhoto" title="Vincular ou desvincular esta foto ao registro atual (V)">+ Vincular foto</button>
+          <button class="btn btn-sm" id="btnZoomOut" title="Diminuir zoom (−)">−</button>
+          <span class="file-pill" id="zoomLabel">100%</span>
+          <button class="btn btn-sm" id="btnZoomIn" title="Aumentar zoom (+)">+</button>
+          <button class="btn btn-sm" id="btnZoomFit" title="Ajustar à tela (0)">Ajustar</button>
+          <button class="btn btn-sm" id="btnRotate" title="Girar 90°">Girar</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvasStage">
+        <div class="stage-loading" id="stageLoading">Carregando imagem...</div>
+        <img id="photoImg" alt="Foto da lagarta" />
+        <video id="videoPlayer" controls></video>
+        <div class="stage-empty" id="stageEmpty">Nenhuma pasta de fotos encontrada em <code>Fotos/</code>. Coloque as pastas de fotos dentro de <code>Fotos/</code> e recarregue a página.</div>
+      </div>
+
+      <div class="filmstrip" id="filmstrip"></div>
+    </section>
+
+    <aside class="side-pane">
+      <div class="side-tabs">
+        <button class="tab-btn active" data-tab="form">Anotação</button>
+        <button class="tab-btn" data-tab="folderRecords">Registros da Pasta (<span id="folderRecCount">0</span>)</button>
+      </div>
+
+      <div class="side-scroll" id="tabForm">
+        <div class="form-header">
+          <div class="form-title" id="formModeTitle">Novo Registro</div>
+          <button class="btn btn-sm" id="btnNewRecord">+ Adicionar dado</button>
+        </div>
+
+        <div class="folder-banner" title="Nome original da pasta selecionada para conferir data e local">
+          <span>Pasta aberta agora:</span>
+          <strong id="currentFolderBadge">—</strong>
+        </div>
+
+        <div class="field">
+          <label for="inpEtiqueta">Etiqueta / Indivíduo *</label>
+          <input id="inpEtiqueta" class="input" placeholder="Ex.: A1, V4..." autocomplete="off" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpData">Data (da pasta, editável)</label>
+            <input id="inpData" class="input" placeholder="DD/MM/AAAA" />
+          </div>
+          <div class="field">
+            <label for="inpLocal">Local (da pasta, editável)</label>
+            <input id="inpLocal" class="input" list="locaisList" placeholder="Local" />
+            <datalist id="locaisList"></datalist>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Fotos vinculadas a este registro (etiqueta, lagarta, extras)</label>
+          <div class="chips-box">
+            <div class="chips-list" id="linkedChips"></div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" type="button" id="btnLinkCurrentInline">+ Vincular foto atual</button>
+              <button class="btn btn-sm" type="button" id="btnClearLinks">Limpar fotos</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Marcas de predação (quantidades)</label>
+          <div class="pred-grid">
+            <div class="pred-card" data-cat="artropode">
+              <span class="pred-label">Artrópode</span>
+              <div class="stepper">
+                <button type="button" data-delta="-1" data-target="inpArtropode">−</button>
+                <input type="number" min="0" id="inpArtropode" value="0" />
+                <button type="button" data-delta="1" data-target="inpArtropode">+</button>
+              </div>
+            </div>
+            <div class="pred-card" data-cat="ave">
+              <span class="pred-label">Ave</span>
+              <div class="stepper">
+                <button type="button" data-delta="-1" data-target="inpAve">−</button>
+                <input type="number" min="0" id="inpAve" value="0" />
+                <button type="button" data-delta="1" data-target="inpAve">+</button>
+              </div>
+            </div>
+            <div class="pred-card" data-cat="mamifero">
+              <span class="pred-label">Mamífero</span>
+              <div class="stepper">
+                <button type="button" data-delta="-1" data-target="inpMamifero">−</button>
+                <input type="number" min="0" id="inpMamifero" value="0" />
+                <button type="button" data-delta="1" data-target="inpMamifero">+</button>
+              </div>
+            </div>
+            <div class="pred-card" data-cat="reptil">
+              <span class="pred-label">Réptil</span>
+              <div class="stepper">
+                <button type="button" data-delta="-1" data-target="inpReptil">−</button>
+                <input type="number" min="0" id="inpReptil" value="0" />
+                <button type="button" data-delta="1" data-target="inpReptil">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="auto-status-bar">
+          <div>
+            <span>Sem marca: </span>
+            <span class="badge badge-green" id="semMarcaBadge">1 (Automático)</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label class="checkbox-inline" title="Lagarta perdida ou não reposta (marca tudo 0)">
+              <input type="checkbox" id="chkNaoReposta" />
+              Não reposta
+            </label>
+            <button type="button" class="btn btn-sm" id="btnResetPred">Zerar</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inpObs">Observação</label>
+          <textarea id="inpObs" class="obs-input" placeholder="Observações opcionais..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-success" id="btnSaveAndNew" title="Ctrl+Enter">Salvar e + Novo</button>
+          <button class="btn btn-primary" id="btnSaveOnly">Salvar</button>
+          <button class="btn btn-danger" id="btnDeleteRecord" style="display:none; flex:0;">Excluir</button>
+        </div>
+      </div>
+
+      <div class="side-scroll" id="tabFolderRecords" style="display:none;">
+        <div class="form-header">
+          <div class="form-title">Registros desta Data / Local</div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="chkOnlyEmpty" />
+            Só em aberto
+          </label>
+        </div>
+        <div id="folderRecordsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop" id="sheetModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Planilha: PIBIC - Lagartas(Dados_Ajustados).csv</strong>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="sheetSearch" class="input" placeholder="Filtrar etiqueta, data, local, obs..." style="width:260px;" />
+          <a class="btn btn-sm" href="/api/export" download>Baixar CSV</a>
+          <button class="btn btn-sm" id="btnCloseSheet">Fechar</button>
+        </div>
+      </div>
+      <div class="summary-strip" id="summaryStrip"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Etiqueta</th>
+              <th>Data</th>
+              <th>Local</th>
+              <th>Artrópode</th>
+              <th>Ave</th>
+              <th>Mamífero</th>
+              <th>Réptil</th>
+              <th>Sem marca</th>
+              <th>Observação</th>
+              <th>Arquivos</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal-card" style="width:min(520px,95vw); height:auto;">
+      <div class="modal-head">
+        <strong>Importar Planilha (.csv)</strong>
+        <button class="btn btn-sm" id="btnCloseImport">Fechar</button>
+      </div>
+      <div style="padding:16px; display:flex; flex-direction:column; gap:12px; font-size:13px;">
+        <p style="margin:0; color:var(--muted);">
+          Aceita tanto a planilha original (<code>Data; Local; Indivíduo; Tipo de predação; Quantidade; Obs</code>) quanto uma planilha já no formato ajustado. Um backup automático é salvo antes de alterar sua base.
+        </p>
+        <div class="field">
+          <label for="inpImportFile">Selecione o arquivo .csv</label>
+          <input type="file" id="inpImportFile" accept=".csv" class="input" />
+        </div>
+        <div class="field">
+          <label for="selImportMode">Como importar</label>
+          <select id="selImportMode" class="select">
+            <option value="merge">Mesclar (atualiza registros iguais e adiciona novos)</option>
+            <option value="replace">Substituir toda a base atual por este arquivo</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn" id="btnCancelImport">Cancelar</button>
+          <button class="btn btn-primary" id="btnConfirmImport">Importar agora</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      folders: [],
+      locais: [],
+      records: [],
+      currentFolder: "",
+      parsedDate: "",
+      parsedLocal: "",
+      files: [],
+      fileIndex: -1,
+      editingId: null,
+      linkedFiles: [],
+      zoom: 1,
+      fitScale: 1,
+      panX: 0,
+      panY: 0,
+      rotation: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro na requisição");
+      return data;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseFileList(str) {
+      if (!str) return [];
+      return str.split(/[,|]/).map((s) => s.trim()).filter(Boolean);
+    }
+
+    async function loadInitial() {
+      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
+      state.folders = fData.folders;
+      state.locais = fData.locais || [];
+      state.records = rData.records || [];
+
+      $("locaisList").innerHTML = state.locais.map((l) => `<option value="${escapeHtml(l)}"></option>`).join("");
+      $("totalRecordsBadge").textContent = state.records.length;
+
+      renderFolderSelect();
+
+      const pending = state.folders.find((f) => f.recorded_count === 0) || state.folders[0];
+      if (pending) {
+        $("folderSelect").value = pending.name;
+        await openFolder(pending.name);
+      }
+    }
+
+    function renderFolderSelect() {
+      const onlyPending = $("onlyPendingFolders").checked;
+      const list = onlyPending ? state.folders.filter((f) => f.recorded_count === 0) : state.folders;
+      const current = $("folderSelect").value || state.currentFolder;
+      $("folderSelect").innerHTML = list
+        .map((f) => {
+          const status = f.recorded_count > 0 ? `✓ ${f.recorded_count} reg.` : "Pendente";
+          return `<option value="${escapeHtml(f.name)}">${escapeHtml(f.name)} — ${f.file_count} fotos (${status})</option>`;
+        })
+        .join("");
+      if (list.some((f) => f.name === current)) {
+        $("folderSelect").value = current;
+      }
+    }
+
+    async function openFolder(folderName) {
+      if (!folderName) return;
+      const data = await api(`/api/folder?name=${encodeURIComponent(folderName)}`);
+      state.currentFolder = data.folder;
+      state.parsedDate = data.parsed_date || "";
+      state.parsedLocal = data.parsed_local || "";
+      state.files = data.files || [];
+      state.fileIndex = state.files.length ? 0 : -1;
+
+      $("currentFolderBadge").textContent = state.currentFolder;
+      $("viewerFolderName").textContent = `Pasta: ${state.currentFolder}`;
+
+      if (!state.editingId) {
+        $("inpData").value = state.parsedDate;
+        $("inpLocal").value = state.parsedLocal;
+      }
+
+      renderFilmstrip();
+      renderFolderRecords();
+      if (state.fileIndex >= 0) {
+        showPhoto(0);
+      } else {
+        clearViewer();
+      }
+    }
+
+    function getFolderUsedFilesMap() {
+      const map = new Map();
+      for (const r of state.records) {
+        if (r.data === state.parsedDate && r.local.toLowerCase() === state.parsedLocal.toLowerCase()) {
+          for (const fn of parseFileList(r.arquivos)) {
+            map.set(fn, r.etiqueta || `#${r.id}`);
+          }
+        }
+      }
+      return map;
+    }
+
+    function renderFilmstrip() {
+      const usedMap = getFolderUsedFilesMap();
+      const linkedSet = new Set(state.linkedFiles);
+      $("filmstrip").innerHTML = state.files
+        .map((f, idx) => {
+          const classes = ["thumb-card"];
+          if (idx === state.fileIndex) classes.push("active");
+          if (linkedSet.has(f.name)) classes.push("linked");
+          else if (usedMap.has(f.name)) classes.push("used-other");
+
+          const imgHtml =
+            f.kind === "image"
+              ? `<img loading="lazy" src="/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=thumb" alt="" />`
+              : `<div style="height:62px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#38bdf8;">VÍDEO</div>`;
+          const title = usedMap.has(f.name) ? `${f.name} (usado em ${usedMap.get(f.name)})` : f.name;
+          return `<div class="${classes.join(" ")}" data-idx="${idx}" title="${escapeHtml(title)}">${imgHtml}<div class="thumb-name">${escapeHtml(f.name)}</div></div>`;
+        })
+        .join("");
+
+      const active = $("filmstrip").querySelector(".thumb-card.active");
+      if (active) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      updatePhotoLinkBadge();
+    }
+
+    function updatePhotoLinkBadge() {
+      const f = state.files[state.fileIndex];
+      const badge = $("photoLinkBadge");
+      const btn = $("btnToggleLinkPhoto");
+      if (!f) {
+        badge.style.display = "none";
+        btn.disabled = true;
+        return;
+      }
+      btn.disabled = false;
+      const isLinked = state.linkedFiles.includes(f.name);
+      if (isLinked) {
+        btn.textContent = "✓ Foto vinculada";
+        btn.className = "btn btn-success btn-sm";
+      } else {
+        btn.textContent = "+ Vincular foto";
+        btn.className = "btn btn-primary btn-sm";
+      }
+
+      const usedMap = getFolderUsedFilesMap();
+      if (usedMap.has(f.name)) {
+        badge.textContent = `Já salvo em: ${usedMap.get(f.name)}`;
+        badge.className = "badge badge-amber";
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+    }
+
+    function clearViewer() {
+      $("photoImg").style.display = "none";
+      $("videoPlayer").style.display = "none";
+      $("stageEmpty").style.display = "block";
+      $("photoCounter").textContent = "0 / 0";
+      $("photoName").textContent = "—";
+    }
+
+    function showPhoto(idx) {
+      if (idx < 0 || idx >= state.files.length) return;
+      state.fileIndex = idx;
+      const f = state.files[idx];
+      $("photoCounter").textContent = `${idx + 1} / ${state.files.length}`;
+      $("photoName").textContent = f.name;
+      $("stageEmpty").style.display = "none";
+
+      const img = $("photoImg");
+      const vid = $("videoPlayer");
+      const loading = $("stageLoading");
+
+      state.rotation = 0;
+      state.panX = 0;
+      state.panY = 0;
+
+      if (f.kind === "video") {
+        img.style.display = "none";
+        loading.style.display = "none";
+        vid.style.display = "block";
+        vid.src = `/api/video?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}`;
+      } else {
+        vid.pause();
+        vid.style.display = "none";
+        loading.style.display = "block";
+        const url = `/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(f.name)}&mode=full`;
+        img.onload = () => {
+          if (state.fileIndex !== idx) return;
+          loading.style.display = "none";
+          img.style.display = "block";
+          fitImageToStage();
+          preloadNeighbors(idx);
+        };
+        img.onerror = () => {
+          if (state.fileIndex !== idx) return;
+          loading.style.display = "none";
+          showToast("Erro ao carregar imagem.");
+        };
+        img.src = url;
+      }
+
+      document.querySelectorAll(".thumb-card").forEach((el, i) => el.classList.toggle("active", i === idx));
+      const active = $("filmstrip").querySelector(".thumb-card.active");
+      if (active) active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      updatePhotoLinkBadge();
+    }
+
+    function preloadNeighbors(idx) {
+      [idx + 1, idx + 2, idx - 1].forEach((i) => {
+        if (i >= 0 && i < state.files.length && state.files[i].kind === "image") {
+          const pre = new Image();
+          pre.src = `/api/image?folder=${encodeURIComponent(state.currentFolder)}&file=${encodeURIComponent(state.files[i].name)}&mode=full`;
+        }
+      });
+    }
+
+    function fitImageToStage() {
+      const img = $("photoImg");
+      const stage = $("canvasStage");
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const sw = stage.clientWidth - 16;
+      const sh = stage.clientHeight - 16;
+      const rotated = state.rotation % 180 !== 0;
+      const iw = rotated ? img.naturalHeight : img.naturalWidth;
+      const ih = rotated ? img.naturalWidth : img.naturalHeight;
+      state.fitScale = Math.min(sw / iw, sh / ih, 1);
+      state.zoom = state.fitScale;
+      state.panX = 0;
+      state.panY = 0;
+      applyTransform();
+    }
+
+    function applyTransform() {
+      const img = $("photoImg");
+      img.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom}) rotate(${state.rotation}deg)`;
+      const pct = Math.round((state.zoom / (state.fitScale || 1)) * 100);
+      $("zoomLabel").textContent = `${pct}%`;
+    }
+
+    function zoomAt(factor, clientX, clientY) {
+      const stage = $("canvasStage");
+      const rect = stage.getBoundingClientRect();
+      const cx = clientX !== undefined ? clientX - (rect.left + rect.width / 2) : 0;
+      const cy = clientY !== undefined ? clientY - (rect.top + rect.height / 2) : 0;
+
+      const minZoom = Math.min(state.fitScale * 0.5, 0.1);
+      const maxZoom = Math.max(state.fitScale * 10, 6);
+      const nextZoom = Math.min(maxZoom, Math.max(minZoom, state.zoom * factor));
+      const ratio = nextZoom / state.zoom;
+
+      state.panX = cx - ratio * (cx - state.panX);
+      state.panY = cy - ratio * (cy - state.panY);
+      state.zoom = nextZoom;
+      applyTransform();
+    }
+
+    function toggleLinkCurrentPhoto() {
+      const f = state.files[state.fileIndex];
+      if (!f) return;
+      const idx = state.linkedFiles.indexOf(f.name);
+      if (idx >= 0) state.linkedFiles.splice(idx, 1);
+      else state.linkedFiles.push(f.name);
+      renderLinkedChips();
+      renderFilmstrip();
+    }
+
+    function addCurrentPhotoLink() {
+      const f = state.files[state.fileIndex];
+      if (!f) return;
+      if (!state.linkedFiles.includes(f.name)) {
+        state.linkedFiles.push(f.name);
+        renderLinkedChips();
+        renderFilmstrip();
+      }
+    }
+
+    function renderLinkedChips() {
+      const box = $("linkedChips");
+      if (!state.linkedFiles.length) {
+        box.innerHTML = `<span style="font-size:12px; color:var(--muted);">Nenhuma foto vinculada ainda.</span>`;
+        return;
+      }
+      box.innerHTML = state.linkedFiles
+        .map(
+          (fn) =>
+            `<span class="chip" data-jump="${escapeHtml(fn)}" title="Clique para ver esta foto">${escapeHtml(fn)} <button type="button" data-remove="${escapeHtml(fn)}">×</button></span>`
+        )
+        .join("");
+    }
+
+    function updatePredUI() {
+      const ids = ["inpArtropode", "inpAve", "inpMamifero", "inpReptil"];
+      let sum = 0;
+      ids.forEach((id) => {
+        const inp = $(id);
+        const v = Math.max(0, parseInt(inp.value || "0", 10) || 0);
+        inp.value = v;
+        sum += v;
+        inp.closest(".pred-card").classList.toggle("nonzero", v > 0);
+      });
+
+      const naoRep = $("chkNaoReposta").checked;
+      const badge = $("semMarcaBadge");
+      if (naoRep) {
+        badge.textContent = "0 (Não reposta)";
+        badge.className = "badge badge-amber";
+      } else if (sum === 0) {
+        badge.textContent = "1 (Automático)";
+        badge.className = "badge badge-green";
+      } else {
+        badge.textContent = "0";
+        badge.className = "badge badge-muted";
+      }
+    }
+
+    function resetForm(keepFolderMeta = true) {
+      state.editingId = null;
+      state.linkedFiles = [];
+      $("formModeTitle").textContent = "Novo Registro";
+      $("btnDeleteRecord").style.display = "none";
+      $("inpEtiqueta").value = "";
+      if (keepFolderMeta) {
+        $("inpData").value = state.parsedDate;
+        $("inpLocal").value = state.parsedLocal;
+      }
+      $("inpArtropode").value = 0;
+      $("inpAve").value = 0;
+      $("inpMamifero").value = 0;
+      $("inpReptil").value = 0;
+      $("chkNaoReposta").checked = false;
+      $("inpObs").value = "";
+      updatePredUI();
+      renderLinkedChips();
+      renderFilmstrip();
+      renderFolderRecords();
+      $("inpEtiqueta").focus();
+    }
+
+    function loadRecordIntoForm(rec) {
+      state.editingId = rec.id;
+      $("formModeTitle").textContent = `Editando #${rec.id} (${rec.etiqueta || "sem etiqueta"})`;
+      $("btnDeleteRecord").style.display = "inline-flex";
+      $("inpEtiqueta").value = rec.etiqueta;
+      $("inpData").value = rec.data;
+      $("inpLocal").value = rec.local;
+      $("inpArtropode").value = parseInt(rec.artropode || "0", 10) || 0;
+      $("inpAve").value = parseInt(rec.ave || "0", 10) || 0;
+      $("inpMamifero").value = parseInt(rec.mamifero || "0", 10) || 0;
+      $("inpReptil").value = parseInt(rec.reptil || "0", 10) || 0;
+      $("chkNaoReposta").checked =
+        rec.sem_marca === "0" &&
+        (parseInt(rec.artropode || "0", 10) || 0) === 0 &&
+        (parseInt(rec.ave || "0", 10) || 0) === 0 &&
+        (parseInt(rec.mamifero || "0", 10) || 0) === 0 &&
+        (parseInt(rec.reptil || "0", 10) || 0) === 0 &&
+        rec.observacao.toLowerCase().includes("não reposta");
+      $("inpObs").value = rec.observacao;
+      state.linkedFiles = parseFileList(rec.arquivos);
+      updatePredUI();
+      renderLinkedChips();
+      renderFilmstrip();
+      renderFolderRecords();
+      switchTab("form");
+    }
+
+    async function saveRecord(andNew) {
+      const payload = {
+        id: state.editingId,
+        etiqueta: $("inpEtiqueta").value.trim(),
+        data: $("inpData").value.trim(),
+        local: $("inpLocal").value.trim(),
+        artropode: $("inpArtropode").value,
+        ave: $("inpAve").value,
+        mamifero: $("inpMamifero").value,
+        reptil: $("inpReptil").value,
+        nao_reposta: $("chkNaoReposta").checked,
+        observacao: $("inpObs").value.trim(),
+        arquivos: state.linkedFiles,
+      };
+
+      if (!payload.etiqueta) {
+        showToast("Informe o nome da etiqueta antes de salvar.");
+        $("inpEtiqueta").focus();
+        return;
+      }
+
+      const url = state.editingId ? "/api/records/update" : "/api/records/add";
+      const res = await api(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
+      state.folders = fData.folders;
+      state.records = rData.records;
+      $("totalRecordsBadge").textContent = state.records.length;
+      renderFolderSelect();
+
+      if (andNew) {
+        showToast(`Salvo (${payload.etiqueta})! Pronto para o próximo.`);
+        resetForm(true);
+      } else {
+        showToast(`Salvo (${payload.etiqueta})!`);
+        loadRecordIntoForm(res.record);
+      }
+    }
+
+    async function deleteCurrentRecord() {
+      if (!state.editingId) return;
+      if (!confirm(`Excluir o registro #${state.editingId} (${$("inpEtiqueta").value})?`)) return;
+      await api("/api/records/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: state.editingId }),
+      });
+      const [fData, rData] = await Promise.all([api("/api/folders"), api("/api/records")]);
+      state.folders = fData.folders;
+      state.records = rData.records;
+      $("totalRecordsBadge").textContent = state.records.length;
+      renderFolderSelect();
+      showToast("Registro excluído.");
+      resetForm(true);
+    }
+
+    function renderFolderRecords() {
+      const onlyEmpty = $("chkOnlyEmpty").checked;
+      const matches = state.records.filter((r) => {
+        if (r.data !== state.parsedDate || r.local.toLowerCase() !== state.parsedLocal.toLowerCase()) return false;
+        if (onlyEmpty) {
+          return r.artropode === "" && r.ave === "" && r.mamifero === "" && r.reptil === "" && r.sem_marca === "";
+        }
+        return true;
+      });
+      $("folderRecCount").textContent = matches.length;
+
+      if (!matches.length) {
+        $("folderRecordsList").innerHTML = `<div style="color:var(--muted);font-size:13px;">Nenhum registro para ${escapeHtml(state.parsedDate)} — ${escapeHtml(state.parsedLocal)}.</div>`;
+        return;
+      }
+
+      $("folderRecordsList").innerHTML = matches
+        .map((r) => {
+          const isBlank = r.sem_marca === "" && r.artropode === "";
+          const parts = [];
+          if (+r.artropode > 0) parts.push(`Artrópode: ${r.artropode}`);
+          if (+r.ave > 0) parts.push(`Ave: ${r.ave}`);
+          if (+r.mamifero > 0) parts.push(`Mamífero: ${r.mamifero}`);
+          if (+r.reptil > 0) parts.push(`Réptil: ${r.reptil}`);
+          if (r.sem_marca === "1") parts.push("Sem marca");
+          if (isBlank) parts.push("Em aberto");
+
+          const badgeCls = isBlank ? "badge-amber" : r.sem_marca === "1" ? "badge-green" : "badge-muted";
+          return `
+            <div class="record-item ${state.editingId === r.id ? "editing" : ""}" data-rec-id="${r.id}">
+              <div class="record-top">
+                <span>${escapeHtml(r.etiqueta || "(sem etiqueta)")}</span>
+                <span class="badge ${badgeCls}">${escapeHtml(parts.join(" · ") || "—")}</span>
+              </div>
+              <div class="record-meta">
+                <span>${escapeHtml(r.data)} · ${escapeHtml(r.local)}</span>
+                ${r.arquivos ? `<span>Fotos: ${escapeHtml(r.arquivos)}</span>` : ""}
+              </div>
+              ${r.observacao ? `<div class="record-meta">Obs: ${escapeHtml(r.observacao)}</div>` : ""}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      $("tabForm").style.display = tab === "form" ? "flex" : "none";
+      $("tabFolderRecords").style.display = tab === "folderRecords" ? "flex" : "none";
+    }
+
+    function openSheetModal() {
+      $("sheetModal").style.display = "flex";
+      renderSheetTable();
+    }
+
+    function renderSheetTable() {
+      const q = $("sheetSearch").value.trim().toLowerCase();
+      let filtered = state.records;
+      if (q) {
+        filtered = state.records.filter((r) =>
+          `${r.etiqueta} ${r.data} ${r.local} ${r.observacao} ${r.arquivos}`.toLowerCase().includes(q)
+        );
+      }
+
+      const totals = { art: 0, ave: 0, mam: 0, rep: 0, sem: 0, blank: 0 };
+      for (const r of state.records) {
+        if (r.sem_marca === "" && r.artropode === "") {
+          totals.blank++;
+        } else {
+          totals.art += parseInt(r.artropode || "0", 10) || 0;
+          totals.ave += parseInt(r.ave || "0", 10) || 0;
+          totals.mam += parseInt(r.mamifero || "0", 10) || 0;
+          totals.rep += parseInt(r.reptil || "0", 10) || 0;
+          totals.sem += parseInt(r.sem_marca || "0", 10) || 0;
+        }
+      }
+
+      $("summaryStrip").innerHTML = `
+        <span class="badge badge-muted">Total linhas: ${state.records.length}</span>
+        <span class="badge badge-muted">Artrópode (marcas): ${totals.art}</span>
+        <span class="badge badge-muted">Ave (marcas): ${totals.ave}</span>
+        <span class="badge badge-muted">Mamífero (marcas): ${totals.mam}</span>
+        <span class="badge badge-muted">Réptil (marcas): ${totals.rep}</span>
+        <span class="badge badge-green">Sem marca: ${totals.sem}</span>
+        <span class="badge badge-amber">Em aberto: ${totals.blank}</span>
+      `;
+
+      const slice = filtered.slice(-300).reverse();
+      $("sheetBody").innerHTML = slice
+        .map(
+          (r) => `
+          <tr data-rec-id="${r.id}" style="cursor:pointer;" title="Clique para editar na barra lateral">
+            <td>${r.id}</td>
+            <td><strong>${escapeHtml(r.etiqueta)}</strong></td>
+            <td>${escapeHtml(r.data)}</td>
+            <td>${escapeHtml(r.local)}</td>
+            <td>${escapeHtml(r.artropode)}</td>
+            <td>${escapeHtml(r.ave)}</td>
+            <td>${escapeHtml(r.mamifero)}</td>
+            <td>${escapeHtml(r.reptil)}</td>
+            <td>${escapeHtml(r.sem_marca)}</td>
+            <td>${escapeHtml(r.observacao)}</td>
+            <td>${escapeHtml(r.arquivos)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    $("folderSelect").addEventListener("change", (e) => {
+      state.editingId = null;
+      state.linkedFiles = [];
+      openFolder(e.target.value);
+      resetForm(true);
+    });
+
+    $("onlyPendingFolders").addEventListener("change", renderFolderSelect);
+    $("btnPrevPhoto").addEventListener("click", () => showPhoto(state.fileIndex - 1));
+    $("btnNextPhoto").addEventListener("click", () => showPhoto(state.fileIndex + 1));
+    $("btnToggleLinkPhoto").addEventListener("click", toggleLinkCurrentPhoto);
+    $("btnLinkCurrentInline").addEventListener("click", addCurrentPhotoLink);
+    $("btnClearLinks").addEventListener("click", () => {
+      state.linkedFiles = [];
+      renderLinkedChips();
+      renderFilmstrip();
+    });
+
+    $("btnZoomIn").addEventListener("click", () => zoomAt(1.3));
+    $("btnZoomOut").addEventListener("click", () => zoomAt(1 / 1.3));
+    $("btnZoomFit").addEventListener("click", fitImageToStage);
+    $("btnRotate").addEventListener("click", () => {
+      state.rotation = (state.rotation + 90) % 360;
+      fitImageToStage();
+    });
+
+    $("filmstrip").addEventListener("click", (e) => {
+      const card = e.target.closest(".thumb-card");
+      if (card) showPhoto(parseInt(card.dataset.idx, 10));
+    });
+
+    $("linkedChips").addEventListener("click", (e) => {
+      const rem = e.target.closest("button[data-remove]");
+      if (rem) {
+        e.stopPropagation();
+        state.linkedFiles = state.linkedFiles.filter((x) => x !== rem.dataset.remove);
+        renderLinkedChips();
+        renderFilmstrip();
+        return;
+      }
+      const chip = e.target.closest(".chip[data-jump]");
+      if (chip) {
+        const idx = state.files.findIndex((f) => f.name === chip.dataset.jump);
+        if (idx >= 0) showPhoto(idx);
+      }
+    });
+
+    const stage = $("canvasStage");
+    stage.addEventListener("wheel", (e) => {
+      if ($("photoImg").style.display === "none") return;
+      e.preventDefault();
+      zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY);
+    }, { passive: false });
+
+    stage.addEventListener("dblclick", (e) => {
+      if ($("photoImg").style.display === "none") return;
+      if (Math.abs(state.zoom - state.fitScale) < 0.05) zoomAt(2.5, e.clientX, e.clientY);
+      else fitImageToStage();
+    });
+
+    stage.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || $("photoImg").style.display === "none") return;
+      state.dragging = true;
+      state.dragStartX = e.clientX - state.panX;
+      state.dragStartY = e.clientY - state.panY;
+      stage.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!state.dragging) return;
+      state.panX = e.clientX - state.dragStartX;
+      state.panY = e.clientY - state.dragStartY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!state.dragging) return;
+      state.dragging = false;
+      stage.classList.remove("dragging");
+    });
+
+    window.addEventListener("resize", () => {
+      if ($("photoImg").style.display !== "none") fitImageToStage();
+    });
+
+    document.querySelectorAll(".stepper button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = $(btn.dataset.target);
+        const cur = parseInt(inp.value || "0", 10) || 0;
+        inp.value = Math.max(0, cur + parseInt(btn.dataset.delta, 10));
+        $("chkNaoReposta").checked = false;
+        updatePredUI();
+      });
+    });
+
+    ["inpArtropode", "inpAve", "inpMamifero", "inpReptil"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        $("chkNaoReposta").checked = false;
+        updatePredUI();
+      });
+    });
+
+    $("chkNaoReposta").addEventListener("change", () => {
+      if ($("chkNaoReposta").checked) {
+        ["inpArtropode", "inpAve", "inpMamifero", "inpReptil"].forEach((id) => ($(id).value = 0));
+      }
+      updatePredUI();
+    });
+
+    $("btnResetPred").addEventListener("click", () => {
+      ["inpArtropode", "inpAve", "inpMamifero", "inpReptil"].forEach((id) => ($(id).value = 0));
+      $("chkNaoReposta").checked = false;
+      updatePredUI();
+    });
+
+    $("btnNewRecord").addEventListener("click", () => resetForm(true));
+    $("btnSaveAndNew").addEventListener("click", () => saveRecord(true).catch((e) => showToast(e.message)));
+    $("btnSaveOnly").addEventListener("click", () => saveRecord(false).catch((e) => showToast(e.message)));
+    $("btnDeleteRecord").addEventListener("click", () => deleteCurrentRecord().catch((e) => showToast(e.message)));
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("chkOnlyEmpty").addEventListener("change", renderFolderRecords);
+
+    $("folderRecordsList").addEventListener("click", (e) => {
+      const item = e.target.closest(".record-item[data-rec-id]");
+      if (!item) return;
+      const rec = state.records.find((r) => r.id === parseInt(item.dataset.recId, 10));
+      if (rec) loadRecordIntoForm(rec);
+    });
+
+    $("btnOpenSheet").addEventListener("click", openSheetModal);
+    $("btnCloseSheet").addEventListener("click", () => { $("sheetModal").style.display = "none"; });
+    $("sheetSearch").addEventListener("input", renderSheetTable);
+
+    $("btnImportCsv").addEventListener("click", () => {
+      $("inpImportFile").value = "";
+      $("importModal").style.display = "flex";
+    });
+    $("btnCloseImport").addEventListener("click", () => { $("importModal").style.display = "none"; });
+    $("btnCancelImport").addEventListener("click", () => { $("importModal").style.display = "none"; });
+    $("btnConfirmImport").addEventListener("click", async () => {
+      const file = $("inpImportFile").files?.[0];
+      if (!file) {
+        showToast("Selecione um arquivo .csv primeiro.");
+        return;
+      }
+      const mode = $("selImportMode").value;
+      const btn = $("btnConfirmImport");
+      btn.disabled = true;
+      btn.textContent = "Importando...";
+      try {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        const res = await api("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            mode,
+            content_base64: btoa(binary),
+          }),
+        });
+        $("importModal").style.display = "none";
+        await loadInitial();
+        showToast(`Importado (${res.format}): ${res.added} novos, ${res.updated} atualizados (total ${res.total}).`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Importar agora";
+      }
+    });
+
+    $("sheetBody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-rec-id]");
+      if (!tr) return;
+      const rec = state.records.find((r) => r.id === parseInt(tr.dataset.recId, 10));
+      if (rec) {
+        $("sheetModal").style.display = "none";
+        loadRecordIntoForm(rec);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        saveRecord(true).catch((err) => showToast(err.message));
+        return;
+      }
+
+      if (typing) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        showPhoto(state.fileIndex - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        showPhoto(state.fileIndex + 1);
+      } else if (e.key === "+" || e.key === "=") {
+        zoomAt(1.25);
+      } else if (e.key === "-") {
+        zoomAt(1 / 1.25);
+      } else if (e.key === "0") {
+        fitImageToStage();
+      } else if (e.key.toLowerCase() === "v") {
+        toggleLinkCurrentPhoto();
+      }
+    });
+
+    updatePredUI();
+    renderLinkedChips();
+    loadInitial().catch((e) => showToast("Erro ao iniciar: " + e.message));
+  </script>
+</body>
+</html>
