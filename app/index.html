@@ -778,7 +778,7 @@
         </div>
 
         <div class="field">
-          <label for="inpEtiqueta">Etiqueta / Indivíduo *</label>
+          <label for="inpEtiqueta">Indivíduo / Etiqueta *</label>
           <input id="inpEtiqueta" class="input" placeholder="Ex.: A1, V4..." autocomplete="off" />
         </div>
 
@@ -792,6 +792,11 @@
             <input id="inpLocal" class="input" list="locaisList" placeholder="Local" />
             <datalist id="locaisList"></datalist>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="inpResponsavel">Responsável (opcional)</label>
+          <input id="inpResponsavel" class="input" placeholder="Quem registrou (opcional)" />
         </div>
 
         <div class="field">
@@ -845,11 +850,11 @@
 
         <div class="auto-status-bar">
           <div>
-            <span>Sem marca: </span>
-            <span class="badge badge-green" id="semMarcaBadge">1 (Automático)</span>
+            <span>Status: </span>
+            <span class="badge badge-green" id="semMarcaBadge">Sem marca (0 em tudo)</span>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <label class="checkbox-inline" title="Lagarta perdida ou não reposta (marca tudo 0)">
+            <label class="checkbox-inline" title="Lagarta perdida ou não reposta (0 em tudo + nota na Obs)">
               <input type="checkbox" id="chkNaoReposta" />
               Não reposta
             </label>
@@ -858,7 +863,7 @@
         </div>
 
         <div class="field">
-          <label for="inpObs">Observação</label>
+          <label for="inpObs">Obs</label>
           <textarea id="inpObs" class="obs-input" placeholder="Observações opcionais..."></textarea>
         </div>
 
@@ -898,15 +903,15 @@
           <thead>
             <tr>
               <th>#</th>
-              <th>Etiqueta</th>
               <th>Data</th>
               <th>Local</th>
+              <th>Responsável</th>
+              <th>Indivíduo</th>
               <th>Artrópode</th>
               <th>Ave</th>
               <th>Mamífero</th>
               <th>Réptil</th>
-              <th>Sem marca</th>
-              <th>Observação</th>
+              <th>Obs</th>
               <th>Arquivos</th>
             </tr>
           </thead>
@@ -1275,13 +1280,13 @@
       const naoRep = $("chkNaoReposta").checked;
       const badge = $("semMarcaBadge");
       if (naoRep) {
-        badge.textContent = "0 (Não reposta)";
+        badge.textContent = "Não reposta (0 em tudo)";
         badge.className = "badge badge-amber";
       } else if (sum === 0) {
-        badge.textContent = "1 (Automático)";
+        badge.textContent = "Sem marca (0 em tudo)";
         badge.className = "badge badge-green";
       } else {
-        badge.textContent = "0";
+        badge.textContent = `Predado (${sum} ${sum === 1 ? "marca" : "marcas"})`;
         badge.className = "badge badge-muted";
       }
     }
@@ -1316,17 +1321,17 @@
       $("inpEtiqueta").value = rec.etiqueta;
       $("inpData").value = rec.data;
       $("inpLocal").value = rec.local;
+      $("inpResponsavel").value = rec.responsavel || "";
       $("inpArtropode").value = parseInt(rec.artropode || "0", 10) || 0;
       $("inpAve").value = parseInt(rec.ave || "0", 10) || 0;
       $("inpMamifero").value = parseInt(rec.mamifero || "0", 10) || 0;
       $("inpReptil").value = parseInt(rec.reptil || "0", 10) || 0;
       $("chkNaoReposta").checked =
-        rec.sem_marca === "0" &&
         (parseInt(rec.artropode || "0", 10) || 0) === 0 &&
         (parseInt(rec.ave || "0", 10) || 0) === 0 &&
         (parseInt(rec.mamifero || "0", 10) || 0) === 0 &&
         (parseInt(rec.reptil || "0", 10) || 0) === 0 &&
-        rec.observacao.toLowerCase().includes("não reposta");
+        (rec.observacao || "").toLowerCase().includes("não reposta");
       $("inpObs").value = rec.observacao;
       state.linkedFiles = parseFileList(rec.arquivos);
       updatePredUI();
@@ -1342,6 +1347,7 @@
         etiqueta: $("inpEtiqueta").value.trim(),
         data: $("inpData").value.trim(),
         local: $("inpLocal").value.trim(),
+        responsavel: $("inpResponsavel").value.trim(),
         artropode: $("inpArtropode").value,
         ave: $("inpAve").value,
         mamifero: $("inpMamifero").value,
@@ -1396,13 +1402,25 @@
       resetForm(true);
     }
 
+    function isRecordBlank(r) {
+      return r.artropode === "" && r.ave === "" && r.mamifero === "" && r.reptil === "";
+    }
+
+    function isRecordSemMarca(r) {
+      return (
+        r.artropode === "0" &&
+        r.ave === "0" &&
+        r.mamifero === "0" &&
+        r.reptil === "0" &&
+        !(r.observacao || "").toLowerCase().includes("não reposta")
+      );
+    }
+
     function renderFolderRecords() {
       const onlyEmpty = $("chkOnlyEmpty").checked;
       const matches = state.records.filter((r) => {
         if (r.data !== state.parsedDate || r.local.toLowerCase() !== state.parsedLocal.toLowerCase()) return false;
-        if (onlyEmpty) {
-          return r.artropode === "" && r.ave === "" && r.mamifero === "" && r.reptil === "" && r.sem_marca === "";
-        }
+        if (onlyEmpty) return isRecordBlank(r);
         return true;
       });
       $("folderRecCount").textContent = matches.length;
@@ -1414,16 +1432,18 @@
 
       $("folderRecordsList").innerHTML = matches
         .map((r) => {
-          const isBlank = r.sem_marca === "" && r.artropode === "";
+          const isBlank = isRecordBlank(r);
+          const isSem = isRecordSemMarca(r);
           const parts = [];
           if (+r.artropode > 0) parts.push(`Artrópode: ${r.artropode}`);
           if (+r.ave > 0) parts.push(`Ave: ${r.ave}`);
           if (+r.mamifero > 0) parts.push(`Mamífero: ${r.mamifero}`);
           if (+r.reptil > 0) parts.push(`Réptil: ${r.reptil}`);
-          if (r.sem_marca === "1") parts.push("Sem marca");
+          if (isSem) parts.push("Sem marca");
           if (isBlank) parts.push("Em aberto");
+          if (!isBlank && !isSem && parts.length === 0) parts.push("Não reposta");
 
-          const badgeCls = isBlank ? "badge-amber" : r.sem_marca === "1" ? "badge-green" : "badge-muted";
+          const badgeCls = isBlank ? "badge-amber" : isSem ? "badge-green" : "badge-muted";
           return `
             <div class="record-item ${state.editingId === r.id ? "editing" : ""}" data-rec-id="${r.id}">
               <div class="record-top">
@@ -1431,7 +1451,7 @@
                 <span class="badge ${badgeCls}">${escapeHtml(parts.join(" · ") || "—")}</span>
               </div>
               <div class="record-meta">
-                <span>${escapeHtml(r.data)} · ${escapeHtml(r.local)}</span>
+                <span>${escapeHtml(r.data)} · ${escapeHtml(r.local)}${r.responsavel ? ` · ${escapeHtml(r.responsavel)}` : ""}</span>
                 ${r.arquivos ? `<span>Fotos: ${escapeHtml(r.arquivos)}</span>` : ""}
               </div>
               ${r.observacao ? `<div class="record-meta">Obs: ${escapeHtml(r.observacao)}</div>` : ""}
@@ -1457,20 +1477,20 @@
       let filtered = state.records;
       if (q) {
         filtered = state.records.filter((r) =>
-          `${r.etiqueta} ${r.data} ${r.local} ${r.observacao} ${r.arquivos}`.toLowerCase().includes(q)
+          `${r.etiqueta} ${r.data} ${r.local} ${r.responsavel} ${r.observacao} ${r.arquivos}`.toLowerCase().includes(q)
         );
       }
 
       const totals = { art: 0, ave: 0, mam: 0, rep: 0, sem: 0, blank: 0 };
       for (const r of state.records) {
-        if (r.sem_marca === "" && r.artropode === "") {
+        if (isRecordBlank(r)) {
           totals.blank++;
         } else {
           totals.art += parseInt(r.artropode || "0", 10) || 0;
           totals.ave += parseInt(r.ave || "0", 10) || 0;
           totals.mam += parseInt(r.mamifero || "0", 10) || 0;
           totals.rep += parseInt(r.reptil || "0", 10) || 0;
-          totals.sem += parseInt(r.sem_marca || "0", 10) || 0;
+          if (isRecordSemMarca(r)) totals.sem++;
         }
       }
 
@@ -1480,7 +1500,7 @@
         <span class="badge badge-muted">Ave (marcas): ${totals.ave}</span>
         <span class="badge badge-muted">Mamífero (marcas): ${totals.mam}</span>
         <span class="badge badge-muted">Réptil (marcas): ${totals.rep}</span>
-        <span class="badge badge-green">Sem marca: ${totals.sem}</span>
+        <span class="badge badge-green">Sem marca (0 em tudo): ${totals.sem}</span>
         <span class="badge badge-amber">Em aberto: ${totals.blank}</span>
       `;
 
@@ -1490,14 +1510,14 @@
           (r) => `
           <tr data-rec-id="${r.id}" style="cursor:pointer;" title="Clique para editar na barra lateral">
             <td>${r.id}</td>
-            <td><strong>${escapeHtml(r.etiqueta)}</strong></td>
             <td>${escapeHtml(r.data)}</td>
             <td>${escapeHtml(r.local)}</td>
+            <td>${escapeHtml(r.responsavel)}</td>
+            <td><strong>${escapeHtml(r.etiqueta)}</strong></td>
             <td>${escapeHtml(r.artropode)}</td>
             <td>${escapeHtml(r.ave)}</td>
             <td>${escapeHtml(r.mamifero)}</td>
             <td>${escapeHtml(r.reptil)}</td>
-            <td>${escapeHtml(r.sem_marca)}</td>
             <td>${escapeHtml(r.observacao)}</td>
             <td>${escapeHtml(r.arquivos)}</td>
           </tr>

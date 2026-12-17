@@ -47,15 +47,15 @@ BACKUP_DIR = APP_DIR / "backups"
 INDEX_PATH = APP_DIR / "index.html"
 
 CSV_HEADERS = [
-    "Etiqueta",
     "Data",
     "Local",
+    "Responsável",
+    "Indivíduo",
     "Artrópode",
     "Ave",
     "Mamífero",
     "Réptil",
-    "Sem marca",
-    "Observação",
+    "Obs",
     "Arquivos",
 ]
 
@@ -218,21 +218,23 @@ def parse_imported_csv(raw_bytes: bytes):
         return None
 
     is_adjusted = (
-        find_col("etiqueta") is not None
+        find_col("individuo", "etiqueta") is not None
         and find_col("artropode") is not None
-        and find_col("sem marca") is not None
+        and find_col("ave") is not None
+        and find_col("mamifero") is not None
+        and find_col("reptil") is not None
     )
 
     if is_adjusted:
-        c_etq = find_col("etiqueta")
         c_dat = find_col("data")
         c_loc = find_col("local")
+        c_res = find_col("responsavel")
+        c_ind = find_col("individuo", "etiqueta")
         c_art = find_col("artropode")
         c_ave = find_col("ave")
         c_mam = find_col("mamifero")
         c_rep = find_col("reptil")
-        c_sem = find_col("sem marca")
-        c_obs = find_col("observacao", "obs")
+        c_obs = find_col("obs", "observacao")
         c_arq = find_col("arquivos", "arquivo")
 
         def cell(row, idx):
@@ -244,14 +246,14 @@ def parse_imported_csv(raw_bytes: bytes):
                 continue
             records.append(
                 {
-                    "etiqueta": cell(row, c_etq),
                     "data": cell(row, c_dat),
                     "local": cell(row, c_loc),
+                    "responsavel": cell(row, c_res),
+                    "etiqueta": cell(row, c_ind),
                     "artropode": cell(row, c_art),
                     "ave": cell(row, c_ave),
                     "mamifero": cell(row, c_mam),
                     "reptil": cell(row, c_rep),
-                    "sem_marca": cell(row, c_sem),
                     "observacao": cell(row, c_obs),
                     "arquivos": cell(row, c_arq),
                 }
@@ -260,6 +262,7 @@ def parse_imported_csv(raw_bytes: bytes):
 
     c_dat = find_col("data")
     c_loc = find_col("local")
+    c_res = find_col("responsavel")
     c_ind = find_col("individuo", "etiqueta")
     c_tipo = find_col("tipo de predacao", "tipo")
     c_quant = find_col("quantidade", "qtd")
@@ -286,6 +289,7 @@ def parse_imported_csv(raw_bytes: bytes):
             continue
         data = cell(row, c_dat)
         local = cell(row, c_loc)
+        responsavel = cell(row, c_res)
         etiqueta = cell(row, c_ind)
         tipo = cell(row, c_tipo)
         quant = cell(row, c_quant)
@@ -293,24 +297,20 @@ def parse_imported_csv(raw_bytes: bytes):
 
         tipo_norm = strip_accents(tipo)
         counts = {"artropode": "", "ave": "", "mamifero": "", "reptil": ""}
-        sem = ""
 
         if tipo_norm == "" and quant == "":
             pass
         elif tipo_norm == "sem marca":
             counts = {"artropode": "0", "ave": "0", "mamifero": "0", "reptil": "0"}
-            sem = "1"
             if quant:
                 obs = append_obs(obs, quant)
         elif "nao reposta" in tipo_norm:
             counts = {"artropode": "0", "ave": "0", "mamifero": "0", "reptil": "0"}
-            sem = "0"
             obs = append_obs(obs, "Não Reposta")
         else:
             matched_cats = [k for k, pat in cat_patterns if pat.search(tipo)]
             if not matched_cats:
                 counts = {"artropode": "0", "ave": "0", "mamifero": "0", "reptil": "0"}
-                sem = "0"
                 obs = append_obs(obs, f"{tipo} ({quant})" if quant else tipo)
             elif len(matched_cats) == 1:
                 cat = matched_cats[0]
@@ -327,7 +327,6 @@ def parse_imported_csv(raw_bytes: bytes):
                     nums[cat] = 1
                     obs = append_obs(obs, quant)
                 counts = {k: str(v) for k, v in nums.items()}
-                sem = "0"
             else:
                 nums = {k: 0 for k in counts}
                 for cat, pat in cat_patterns:
@@ -344,18 +343,17 @@ def parse_imported_csv(raw_bytes: bytes):
                         nums["mamifero"] = int(m_pata.group(1))
                     obs = append_obs(obs, f"Pata de Mamífero ({m_pata.group(0)})" if m_pata else quant)
                 counts = {k: str(v) for k, v in nums.items()}
-                sem = "0"
 
         records.append(
             {
-                "etiqueta": etiqueta,
                 "data": data,
                 "local": local,
+                "responsavel": responsavel,
+                "etiqueta": etiqueta,
                 "artropode": counts["artropode"],
                 "ave": counts["ave"],
                 "mamifero": counts["mamifero"],
                 "reptil": counts["reptil"],
-                "sem_marca": sem,
                 "observacao": obs,
                 "arquivos": "",
             }
@@ -416,14 +414,14 @@ def read_records():
         records.append(
             {
                 "id": idx,
-                "etiqueta": padded[0],
-                "data": padded[1],
-                "local": padded[2],
-                "artropode": padded[3],
-                "ave": padded[4],
-                "mamifero": padded[5],
-                "reptil": padded[6],
-                "sem_marca": padded[7],
+                "data": padded[0],
+                "local": padded[1],
+                "responsavel": padded[2],
+                "etiqueta": padded[3],
+                "artropode": padded[4],
+                "ave": padded[5],
+                "mamifero": padded[6],
+                "reptil": padded[7],
                 "observacao": padded[8],
                 "arquivos": padded[9],
             }
@@ -440,14 +438,14 @@ def write_records(records):
             for rec in records:
                 writer.writerow(
                     [
-                        rec.get("etiqueta", ""),
                         rec.get("data", ""),
                         rec.get("local", ""),
+                        rec.get("responsavel", ""),
+                        rec.get("etiqueta", ""),
                         rec.get("artropode", ""),
                         rec.get("ave", ""),
                         rec.get("mamifero", ""),
                         rec.get("reptil", ""),
-                        rec.get("sem_marca", ""),
                         rec.get("observacao", ""),
                         rec.get("arquivos", ""),
                     ]
@@ -459,6 +457,7 @@ def normalize_record_payload(payload):
     etiqueta = str(payload.get("etiqueta", "")).strip()
     data = str(payload.get("data", "")).strip()
     local = str(payload.get("local", "")).strip()
+    responsavel = str(payload.get("responsavel", "")).strip()
     observacao = str(payload.get("observacao", "")).strip()
 
     arquivos_raw = payload.get("arquivos", "")
@@ -484,23 +483,19 @@ def normalize_record_payload(payload):
     nao_reposta = bool(payload.get("nao_reposta", False))
 
     if nao_reposta:
-        art = ave = mam = rep = sem = 0
+        art = ave = mam = rep = 0
         if "não reposta" not in observacao.lower():
             observacao = f"Não Reposta | {observacao}" if observacao else "Não Reposta"
-    elif art == 0 and ave == 0 and mam == 0 and rep == 0:
-        sem = 1
-    else:
-        sem = 0
 
     return {
-        "etiqueta": etiqueta,
         "data": data,
         "local": local,
+        "responsavel": responsavel,
+        "etiqueta": etiqueta,
         "artropode": str(art),
         "ave": str(ave),
         "mamifero": str(mam),
         "reptil": str(rep),
-        "sem_marca": str(sem),
         "observacao": observacao,
         "arquivos": arquivos,
     }
@@ -605,7 +600,7 @@ class AppHandler(BaseHTTPRequestHandler):
             count_by_pair = {}
             for r in records:
                 key = (r["data"], r["local"].lower())
-                if any(r[k] != "" for k in ("artropode", "ave", "mamifero", "reptil", "sem_marca")):
+                if any(r[k] != "" for k in ("artropode", "ave", "mamifero", "reptil")):
                     count_by_pair[key] = count_by_pair.get(key, 0) + 1
 
             folders = []
@@ -726,74 +721,6 @@ class AppHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if path == "/api/import":
-            mode = payload.get("mode", "merge")
-            b64 = payload.get("content_base64", "")
-            if not b64:
-                self.send_json(400, {"error": "Nenhum arquivo enviado."})
-                return
-            try:
-                raw_bytes = base64.b64decode(b64)
-                imported, fmt = parse_imported_csv(raw_bytes)
-            except Exception as exc:
-                self.send_json(400, {"error": f"Falha ao ler CSV: {exc}"})
-                return
-
-            backup_csv_once()
-            if mode == "replace":
-                write_records(imported)
-                updated = read_records()
-                self.send_json(
-                    200,
-                    {
-                        "ok": True,
-                        "format": fmt,
-                        "imported": len(imported),
-                        "added": len(imported),
-                        "updated": 0,
-                        "total": len(updated),
-                    },
-                )
-                return
-
-            existing = read_records()
-            index_by_key = {}
-            for i, rec in enumerate(existing):
-                if rec["etiqueta"]:
-                    key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower())
-                    index_by_key[key] = i
-
-            added = 0
-            updated_count = 0
-            for rec in imported:
-                key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower())
-                if rec["etiqueta"] and key in index_by_key:
-                    idx = index_by_key[key]
-                    if not rec["arquivos"] and existing[idx]["arquivos"]:
-                        rec["arquivos"] = existing[idx]["arquivos"]
-                    existing[idx] = rec
-                    updated_count += 1
-                else:
-                    existing.append(rec)
-                    if rec["etiqueta"]:
-                        index_by_key[key] = len(existing) - 1
-                    added += 1
-
-            write_records(existing)
-            final_records = read_records()
-            self.send_json(
-                200,
-                {
-                    "ok": True,
-                    "format": fmt,
-                    "imported": len(imported),
-                    "added": added,
-                    "updated": updated_count,
-                    "total": len(final_records),
-                },
-            )
-            return
-
         self.send_json(404, {"error": "Rota não encontrada"})
 
     def do_POST(self):
@@ -886,13 +813,13 @@ class AppHandler(BaseHTTPRequestHandler):
             index_by_key = {}
             for i, rec in enumerate(existing):
                 if rec["etiqueta"]:
-                    key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower())
+                    key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower(), rec["responsavel"].lower())
                     index_by_key[key] = i
 
             added = 0
             updated_count = 0
             for rec in imported:
-                key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower())
+                key = (rec["etiqueta"].lower(), rec["data"], rec["local"].lower(), rec["responsavel"].lower())
                 if rec["etiqueta"] and key in index_by_key:
                     idx = index_by_key[key]
                     if not rec["arquivos"] and existing[idx]["arquivos"]:
